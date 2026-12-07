@@ -183,6 +183,13 @@ textarea.inp{min-height:76px;resize:vertical}
 .pchip.wchip.sel{background:var(--green);border-style:solid;border-color:var(--green-d)}
 .pchip.wchip.busy{background:#ffe9e8;border-color:#f3a6a4}
 .pchip.wchip.past{background:#eef0f3;border-color:#d6dbe1}
+.lockbar{background:#ffe9e8;border:4px solid var(--red);border-radius:16px;padding:10px 14px;margin:0 0 18px;font-weight:700;color:var(--red-d);
+  text-align:center;box-shadow:0 5px 0 var(--red-d)}
+.lockbar b{font-size:19px}
+.tt td.locked{background:#f6f7f9;color:#9aa3ad;font-weight:700;cursor:not-allowed}
+.adminlink{background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.6);color:#fff;font-weight:700;border-radius:10px;
+  padding:2px 12px;margin-top:8px;cursor:pointer}
+.adminlink:hover{background:rgba(255,255,255,.3)}
 .steps{margin:0 0 12px;padding:0;list-style:none;display:flex;gap:8px;flex-wrap:wrap;counter-reset:st}
 .steps li{flex:1 1 220px;background:#fff;border-radius:12px;padding:6px 10px 6px 40px;position:relative;font-size:14.5px;
   border:3px solid var(--edge2);counter-increment:st;line-height:1.3}
@@ -288,6 +295,7 @@ footer{text-align:center;color:#fff;font-weight:600;opacity:.9;margin-top:10px;f
     <div class="clock">🕒 <span id="clock">--:--</span></div>
   </header>
 
+  <div class="lockbar" id="lockBar" hidden></div>
   <div class="demo" id="demoBar" hidden>🧪 Chế độ xem thử: dữ liệu đăng ký chỉ lưu trên trình duyệt này. Khi chạy trên Google Apps Script, dữ liệu được gửi về Google Sheet.</div>
 
   <!-- NOW -->
@@ -383,7 +391,8 @@ footer{text-align:center;color:#fff;font-weight:600;opacity:.9;margin-top:10px;f
     </form>
   </section>
 
-  <footer>Phòng máy 1 (117T) · Phòng máy 2 (119T) · Mọi thắc mắc vui lòng liên hệ người quản lý phòng máy.</footer>
+  <footer>Phòng máy 1 (117T) · Phòng máy 2 (119T) · Mọi thắc mắc vui lòng liên hệ người quản lý phòng máy.
+    <br><button type="button" class="adminlink" id="adminBtn">🔑 Quản trị</button></footer>
 </div>
 
 <!-- Result modal -->
@@ -455,6 +464,31 @@ footer{text-align:center;color:#fff;font-weight:600;opacity:.9;margin-top:10px;f
   </div>
 </div>
 
+<!-- Admin modal -->
+<div class="modal" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+  <div class="mbox">
+    <div class="ribbon" id="adminTitle">Quản trị</div>
+    <div class="inner">
+      <div id="adminLogin">
+        <label class="f" for="adminPw">Mật khẩu quản trị</label>
+        <input class="inp" id="adminPw" type="password" autocomplete="current-password" maxlength="100">
+        <div class="hint">Mật khẩu được đặt trong Google Sheet: menu “🔒 Phòng máy” → “Đặt / đổi mật khẩu quản trị”.</div>
+      </div>
+      <div id="adminPanel" hidden>
+        <div id="adminStatus" class="warn"></div>
+        <label class="f" for="adminMsg">Thông báo hiển thị khi khóa (không bắt buộc)</label>
+        <input class="inp" id="adminMsg" maxlength="200" placeholder="VD: Tạm khóa để xếp lịch học kỳ II, mở lại ngày 05/01.">
+        <div class="hint">Khóa chỉ chặn đăng ký mới. Các tiết đã đăng ký và đã duyệt trước đó vẫn giữ nguyên.</div>
+      </div>
+      <div class="err" id="adminErr"></div>
+    </div>
+    <div class="actions" id="adminActs">
+      <button class="btn red" data-close>Đóng</button>
+      <button class="btn green" data-adm="login">Đăng nhập</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -507,6 +541,7 @@ const API = {
     // Apps Script bản cũ chưa có khung ngoài giờ -> dùng mặc định (chưa có CLB)
     if(!d.windows||!d.windows.length) d.windows=DEFAULT_WINDOWS;
     if(!d.winTT) d.winTT={};
+    if(!d.lock) d.lock=HAS_GAS||HAS_URL?{locked:false}:Demo.lock();
     const MACHINES={'117T':32,'119T':30};
     d.rooms=d.rooms.map(r=>Object.assign({machines:MACHINES[r.id]},r));
     return d;
@@ -517,13 +552,30 @@ const API = {
     // text/plain để tránh yêu cầu CORS preflight mà Apps Script không hỗ trợ
     if(HAS_URL) return this.fetchJSON(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(f)});
     return Demo.submit(f);
+  },
+  admin(f){
+    if(HAS_GAS) return this.call('adminSetLock',f);
+    if(HAS_URL) return this.fetchJSON(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:'adminLock'},f))});
+    return Demo.admin(f);
   }
 };
 const Demo = {
   read(){ try{return JSON.parse(localStorage.getItem('pm_demo_bookings')||'[]')}catch(e){return[]} },
   write(a){ try{localStorage.setItem('pm_demo_bookings',JSON.stringify(a))}catch(e){} },
+  lock(){ try{return JSON.parse(localStorage.getItem('pm_demo_lock')||'{"locked":false}')}catch(e){return{locked:false}} },
+  /* Xem thử: mật khẩu quản trị là "admin123" */
+  admin(f){
+    return new Promise(res=>setTimeout(()=>{
+      if(f.password!=='admin123') return res({ok:false,type:'auth',message:'Mật khẩu quản trị không đúng. (Bản xem thử: admin123)'});
+      if(f.check) return res({ok:true,lock:this.lock()});
+      const l={locked:!!f.locked,message:f.locked?(f.message||''):'',at:new Date().toLocaleString('vi-VN')};
+      try{localStorage.setItem('pm_demo_lock',JSON.stringify(l))}catch(e){}
+      res({ok:true,lock:l});
+    },300));
+  },
   submit(f){
     return new Promise(res=>setTimeout(()=>{
+      if(this.lock().locked) return res({ok:false,type:'locked',message:'Hệ thống đang tạm khóa đăng ký. Lịch đã đăng ký trước đó vẫn được giữ nguyên.'});
       const list=this.read();
       const err=validateForm(f,true); if(err.msg) return res({ok:false,type:'invalid',message:err.msg});
       const conf=itemsConflicts(f.items,list);
@@ -669,6 +721,7 @@ function renderGrid(){
         else if(o) h+=`<td class="${cls}" title="${esc(o.title)}: ${esc(o.sub)}"><span class="c1">Đã mượn</span><span class="c2">${esc(o.title)}</span></td>`;
         else if(past) h+=`<td class="${cls}">–</td>`;
         else if(pk) h+=`<td class="${cls}" tabindex="0" role="button" aria-pressed="true" data-date="${dt}" data-p="${row.p}" aria-label="Bỏ chọn tiết ${row.p} ngày ${fmtVN(dt)}"><span class="c1">✓ ${pk.ok?'Đã xác nhận':'Đã chọn'}</span><span class="c2">bấm để bỏ</span></td>`;
+        else if(isLocked()) h+=`<td class="locked" title="Đang khóa đăng ký">Trống</td>`;
         else h+=`<td class="${cls}" tabindex="0" role="button" aria-pressed="false" data-date="${dt}" data-p="${row.p}" aria-label="Chọn tiết ${row.p} ngày ${fmtVN(dt)}"><span class="plus">＋ Mượn</span></td>`;
       });
     } else {
@@ -677,7 +730,7 @@ function renderGrid(){
       dates.forEach(dt=>{
         const items=occupancy(VIEW_ROOM,dt).filter(o=>overlap(o,row)), past=isPastEnd(dt,row.end);
         const mine=CART.filter(c=>c.room===VIEW_ROOM&&c.date===dt&&c.win===row.name);
-        const gaps=past?[]:freeGaps(VIEW_ROOM,dt,row), open=gaps.length>0;
+        const gaps=past?[]:freeGaps(VIEW_ROOM,dt,row), open=gaps.length>0&&!isLocked();
         const chips=items.map(o=>`<span class="mini ${o.kind}" title="${esc(o.title)} ${o.start}–${o.end}">${o.kind==='book'?'🔒 ':''}${esc(o.title)} · ${o.start}–${o.end}</span>`).join('')
           +mine.map(c=>`<span class="mini pick ${c.ok?'':'wait'}" data-del="${esc(c.id)}" title="Bấm để bỏ khung này">✓ ${c.start}–${c.end} ✕</span>`).join('');
         const cls=['win', open?'free':'', past?'past':'', isNow(dt,row)?'cur':''].join(' ');
@@ -690,11 +743,20 @@ function renderGrid(){
   $('tt').innerHTML=h+'</tbody>';
   renderWeekBar();
 }
+const isLocked=()=>!!(DATA&&DATA.lock&&DATA.lock.locked);
+function renderLock(){
+  const l=DATA.lock||{}, bar=$('lockBar');
+  bar.hidden=!l.locked;
+  if(l.locked) bar.innerHTML=`<b>🔒 Đăng ký đang tạm khóa</b><br>${l.message?esc(l.message)+'<br>':''}<small>Bạn vẫn xem được lịch. Các tiết đã đăng ký và đã duyệt trước đó vẫn giữ nguyên.</small>`;
+  const btn=$('submitBtn');
+  if(btn&&!btn.querySelector('.spin')){btn.disabled=!!l.locked;btn.innerHTML=l.locked?'🔒 Đang khóa đăng ký':'Gửi đăng ký ▶'}
+}
 function renderWeekBar(){
   const items=cartWeek(WEEK), pend=items.filter(c=>!c.ok).length, okAll=CART.filter(c=>c.ok);
   const weeks=new Set(okAll.map(c=>mondayOf(c.date))).size;
   const bar=$('weekBar');
   bar.className='weekbar'+(CART.length?'':' empty');
+  if(isLocked()){bar.className='weekbar empty';bar.innerHTML='<span>🔒 Đăng ký đang tạm khóa – hiện chỉ xem được lịch.'+(CART.length?' Lịch bạn đã chọn vẫn được giữ lại trên máy này để gửi khi mở lại.':'')+'</span>';return}
   if(!CART.length){bar.innerHTML='<span>👆 Bấm <b>＋ Mượn</b> trên lịch để chọn thời gian. Chọn được nhiều tiết, nhiều ngày và nhiều tuần trong một lần đăng ký.</span>';return}
   bar.innerHTML=`<div>🗓️ Tuần ${weekText(WEEK)}: <b>${items.length}</b> khung đã chọn
       ${pend?`<span class="pend">· ${pend} chưa xác nhận</span>`:items.length?'<span class="okk">· ✓ đã xác nhận</span>':''}
@@ -707,6 +769,7 @@ function renderWeekBar(){
 
 /* =================== CHỌN / BỎ CHỌN =================== */
 function togglePick(room,date,p){
+  if(isLocked()) return toast('🔒 Đăng ký đang tạm khóa.');
   const ex=pickP(room,date,p);
   if(ex){CART=CART.filter(c=>c!==ex);toast(`Đã bỏ chọn tiết ${p} – ${dayText(date)}.`,true)}
   else{
@@ -721,6 +784,7 @@ function togglePick(room,date,p){
 function removeItem(id){CART=CART.filter(c=>c.id!==id);saveCart();renderGrid();renderCart()}
 
 function openWin(room,date,name){
+  if(isLocked()) return toast('🔒 Đăng ký đang tạm khóa.');
   const w=winOf(name); if(!w) return;
   if(date>addDays(NOW.date,DATA.config.maxDaysAhead)) return toast(`Chỉ được đăng ký trước tối đa ${DATA.config.maxDaysAhead} ngày.`);
   const gaps=freeGaps(room,date,w);
@@ -862,6 +926,7 @@ function collect(){
 
 async function onSubmit(ev){
   ev.preventDefault();
+  if(isLocked()) return toast('🔒 Đăng ký đang tạm khóa. Vui lòng quay lại sau.');
   NOW=vnNow();
   const pendWeek=[...new Set(CART.filter(c=>!c.ok).map(c=>mondayOf(c.date)))].sort()[0];
   if(pendWeek){setErr('items',`Tuần ${weekText(pendWeek)} còn khung chưa xác nhận.`);return openReview(pendWeek)}
@@ -875,10 +940,11 @@ async function onSubmit(ev){
     const r=await API.submit(f);
     if(r.ok){showSuccess(r.booking); CART=CART.filter(c=>!c.ok); saveCart(); resetForm(true)}
     else if(r.type==='conflict') showConflict(r);
+    else if(r.type==='locked'){showError(r.message)}
     else showError(r.message);
     await reload();
   }catch(err){showError('Không gửi được: '+(err&&err.message||err))}
-  finally{btn.disabled=false;btn.innerHTML='Gửi đăng ký ▶'}
+  finally{btn.innerHTML='Gửi đăng ký ▶';btn.disabled=false;renderLock()}
 }
 
 /* =================== MODAL & TOAST =================== */
@@ -925,7 +991,42 @@ function renderMachines(){
   const rooms=[...new Set(CART.map(c=>c.room))], caps=DATA.rooms.filter(r=>r.machines&&(!rooms.length||rooms.includes(r.id))).map(r=>r.machines);
   if(caps.length) $('students').max=Math.min(...caps);
 }
-function renderAll(){ renderNow(); renderTabs(); renderGrid(); renderCart(); }
+function renderAll(){ renderLock(); renderNow(); renderTabs(); renderGrid(); renderCart(); }
+
+/* =================== QUẢN TRỊ: KHÓA / MỞ ĐĂNG KÝ =================== */
+let ADMIN_PW=null;   // chỉ giữ trong bộ nhớ trang, đóng trang là mất
+function renderAdmin(lock){
+  const logged=ADMIN_PW!==null;
+  $('adminLogin').hidden=logged; $('adminPanel').hidden=!logged; $('adminErr').textContent='';
+  const acts=$('adminActs');
+  if(!logged){acts.innerHTML='<button class="btn red" data-close>Đóng</button><button class="btn green" data-adm="login">Đăng nhập</button>';return}
+  const l=lock||DATA.lock||{};
+  $('adminStatus').innerHTML=l.locked?`🔒 Đang <b>KHÓA</b> đăng ký${l.at?' (từ '+esc(l.at)+')':''}.${l.message?'<br>Thông báo: '+esc(l.message):''}`:'🔓 Đang <b>MỞ</b> đăng ký – mọi người đăng ký bình thường.';
+  $('adminStatus').style.borderColor=l.locked?'var(--red)':'var(--green)';
+  if(!l.locked) $('adminMsg').value='';
+  $('adminMsg').closest('#adminPanel').querySelector('label').hidden=!!l.locked; $('adminMsg').hidden=!!l.locked;
+  acts.innerHTML='<button class="btn yellow" data-close>Đóng</button>'+(l.locked
+    ?'<button class="btn green" data-adm="unlock">🔓 Mở lại đăng ký</button>'
+    :'<button class="btn red" data-adm="lock">🔒 Khóa đăng ký toàn bộ</button>');
+}
+async function adminAction(act){
+  const err=$('adminErr'); err.textContent='';
+  if(act==='login'){
+    const pw=$('adminPw').value; if(!pw){err.textContent='Vui lòng nhập mật khẩu.';return}
+    try{const r=await API.admin({password:pw,check:true});
+      if(!r.ok){err.textContent=r.message;return}
+      ADMIN_PW=pw; $('adminPw').value=''; DATA.lock=r.lock; renderAdmin(r.lock); renderAll();
+    }catch(e){err.textContent='Không kết nối được: '+(e&&e.message||e)}
+    return;
+  }
+  const locked=act==='lock';
+  if(locked&&!confirm('Khóa đăng ký toàn bộ?\nMọi người sẽ KHÔNG gửi được đăng ký mới cho đến khi mở lại.\nCác tiết đã đăng ký / đã duyệt vẫn giữ nguyên.')) return;
+  try{const r=await API.admin({password:ADMIN_PW,locked,message:$('adminMsg').value.trim()});
+    if(!r.ok){ if(r.type==='auth'){ADMIN_PW=null;renderAdmin()} $('adminErr').textContent=r.message; return }
+    DATA.lock=r.lock; renderAdmin(r.lock); renderAll();
+    toast(locked?'🔒 Đã khóa đăng ký toàn bộ.':'🔓 Đã mở lại đăng ký.',!locked);
+  }catch(e){err.textContent='Không kết nối được: '+(e&&e.message||e)}
+}
 
 function bind(){
   $('prevW').onclick=()=>goWeek(addDays(WEEK,-7));
@@ -953,6 +1054,9 @@ function bind(){
     if(e.target.closest('[data-go]')) $('ttTag').scrollIntoView({behavior:'smooth',block:'start'});
   };
   $('winAdd').onclick=addWin;
+  $('adminBtn').onclick=()=>{renderAdmin();openModal('adminModal');setTimeout(()=>(ADMIN_PW===null?$('adminPw'):$('adminMsg')).focus(),60)};
+  $('adminActs').addEventListener('click',e=>{const b=e.target.closest('[data-adm]');if(b)adminAction(b.dataset.adm)});
+  $('adminPw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();adminAction('login')}});
   ['tStart','tEnd'].forEach(k=>$(k).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addWin()}}));
   ['name','phone','email','purpose','students'].forEach(k=>$(k).addEventListener('input',()=>setErr(k,'')));
   $('agree').onchange=()=>setErr('agree','');

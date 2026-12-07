@@ -70,6 +70,7 @@ function doGet(e) {
 function doPost(e) {
   let f = {};
   try { f = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, type: 'invalid', message: 'Dữ liệu gửi lên không hợp lệ.' }); }
+  if (f && f.action === 'adminLock') return json_(adminSetLock(f));
   return json_(submitBooking(f));
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -93,7 +94,8 @@ function getData() {
   return {
     config: { school: CONFIG.SCHOOL_NAME, maxDaysAhead: CONFIG.MAX_DAYS_AHEAD, maxItems: CONFIG.MAX_ITEMS },
     rooms: ROOMS, subjects: SUBJECTS, days: DAYS,
-    periods: tkb.periods, timetable: tkb.timetable, windows: tkb.windows, winTT: tkb.winTT, bookings: bookings
+    periods: tkb.periods, timetable: tkb.timetable, windows: tkb.windows, winTT: tkb.winTT, bookings: bookings,
+    lock: getLock_()
   };
 }
 
@@ -110,6 +112,7 @@ function submitBooking(f) {
     phone: clean_(f.phone, 20).replace(/[\s.\-]/g, ''), purpose: clean_(f.purpose, 500),
     students: clean_(f.students, 5), agree: f.agree === true
   };
+  if (getLock_().locked) return lockedResult_();
   const raw = Array.isArray(f.items) ? f.items : [f];          // [f]: tương thích bản cũ (1 khung)
   if (raw.length > CONFIG.MAX_ITEMS) return { ok: false, type: 'invalid', message: 'Mỗi lần chỉ đăng ký tối đa ' + CONFIG.MAX_ITEMS + ' khung giờ.' };
   const err = validateContact_(c);
@@ -123,6 +126,7 @@ function submitBooking(f) {
   }
   let booking;
   try {
+    if (getLock_().locked) return lockedResult_();             // admin vừa khóa trong lúc chờ
     const ss = getSS_();
     ensureSetup_(ss);
     const tkb = readTkb_(ss);
@@ -202,6 +206,92 @@ function itemPrefix_(g) {
 }
 function timeLabel_(tkb, g) {
   return g.win ? g.win + ' ' + g.start + '–' + g.end : 'Tiết ' + g.periods.join(', ') + ' (' + periodRange_(tkb.periods, g.periods) + ')';
+}
+
+// =================== KHÓA ĐĂNG KÝ (QUẢN TRỊ) ===================
+// Khi khóa: KHÔNG nhận phiếu mới; mọi lượt mượn đã đăng ký / đã duyệt vẫn giữ nguyên và vẫn hiện trên lịch.
+// Trạng thái + mật khẩu (đã băm) lưu trong Script Properties, không nằm trong code.
+function props_() { return PropertiesService.getScriptProperties(); }
+
+function getLock_() {
+  const p = props_().getProperties();
+  return { locked: p.REG_LOCKED === '1', message: p.REG_LOCK_MSG || '', at: p.REG_LOCK_AT || '' };
+}
+function lockedResult_() {
+  const l = getLock_();
+  return { ok: false, type: 'locked', message: 'Hệ thống đang tạm khóa đăng ký.' + (l.message ? ' ' + l.message : '') + ' Lịch đã đăng ký trước đó vẫn được giữ nguyên.' };
+}
+function setLock_(locked, message, by) {
+  const now = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'dd/MM/yyyy HH:mm');
+  if (locked) props_().setProperties({ REG_LOCKED: '1', REG_LOCK_MSG: clean_(message, 200), REG_LOCK_AT: now });
+  else { props_().setProperty('REG_LOCKED', '0'); props_().deleteProperty('REG_LOCK_MSG'); props_().setProperty('REG_LOCK_AT', now); }
+  Logger.log((locked ? 'KHÓA' : 'MỞ') + ' đăng ký lúc ' + now + ' bởi ' + by);
+  return getLock_();
+}
+function hashPw_(pw, salt) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + '|' + pw, Utilities.Charset.UTF_8);
+  return bytes.map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
+}
+/** Kiểm tra mật khẩu quản trị; khóa tạm 10 phút sau 5 lần nhập sai. Trả về '' nếu đúng, ngược lại là thông báo lỗi. */
+function checkAdmin_(pw) {
+  const p = props_().getProperties();
+  if (!p.ADMIN_PW_HASH) return 'Chưa đặt mật khẩu quản trị. Mở Google Sheet → menu "🔒 Phòng máy" → "Đặt mật khẩu quản trị".';
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('ADMIN_FAILS') || 0);
+  if (fails >= 5) return 'Nhập sai quá nhiều lần. Vui lòng thử lại sau 10 phút.';
+  if (hashPw_(String(pw || ''), p.ADMIN_PW_SALT) !== p.ADMIN_PW_HASH) {
+    cache.put('ADMIN_FAILS', String(fails + 1), 600);
+    return 'Mật khẩu quản trị không đúng.';
+  }
+  cache.remove('ADMIN_FAILS');
+  return '';
+}
+/** Gọi từ web (nút Quản trị): {password, locked, message} */
+function adminSetLock(f) {
+  f = f || {};
+  const err = checkAdmin_(f.password);
+  if (err) return { ok: false, type: 'auth', message: err };
+  if (f.check === true) return { ok: true, lock: getLock_() };          // chỉ kiểm tra đăng nhập
+  return { ok: true, lock: setLock_(f.locked === true, f.message, 'web') };
+}
+
+// ---- Menu trong Google Sheet (chỉ chạy được khi mở từ Sheet) ----
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('🔒 Phòng máy')
+    .addItem('🔒 Khóa đăng ký toàn bộ', 'menuKhoaDangKy')
+    .addItem('🔓 Mở lại đăng ký', 'menuMoDangKy')
+    .addItem('ℹ️ Xem trạng thái', 'menuTrangThai')
+    .addSeparator()
+    .addItem('🔑 Đặt / đổi mật khẩu quản trị', 'menuDatMatKhau')
+    .addToUi();
+}
+// getUi() chỉ có khi người dùng thao tác trong Sheet; gọi từ web sẽ lỗi -> không ai lợi dụng được qua trang web.
+function menuKhoaDangKy() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('Khóa đăng ký toàn bộ', 'Lý do / thông báo hiển thị trên web (có thể để trống):', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  setLock_(true, r.getResponseText(), 'menu Sheet');
+  ui.alert('Đã KHÓA đăng ký. Các lượt mượn đã có vẫn giữ nguyên.');
+}
+function menuMoDangKy() {
+  const ui = SpreadsheetApp.getUi();
+  setLock_(false, '', 'menu Sheet');
+  ui.alert('Đã MỞ lại đăng ký.');
+}
+function menuTrangThai() {
+  const ui = SpreadsheetApp.getUi(), l = getLock_();
+  ui.alert(l.locked ? 'Đang KHÓA đăng ký (từ ' + l.at + ').' + (l.message ? '\nThông báo: ' + l.message : '') : 'Đang MỞ đăng ký.');
+}
+function menuDatMatKhau() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('Mật khẩu quản trị', 'Nhập mật khẩu mới (ít nhất 6 ký tự). Dùng khi bấm nút "🔑 Quản trị" trên web:', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const pw = r.getResponseText();
+  if (pw.length < 6) { ui.alert('Mật khẩu cần ít nhất 6 ký tự.'); return; }
+  const salt = Utilities.getUuid();
+  props_().setProperties({ ADMIN_PW_SALT: salt, ADMIN_PW_HASH: hashPw_(pw, salt) });
+  CacheService.getScriptCache().remove('ADMIN_FAILS');
+  ui.alert('Đã lưu mật khẩu quản trị.');
 }
 
 // =================== KIỂM TRA ===================

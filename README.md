@@ -26,3 +26,10 @@ Web app phải được triển khai với **Execute as: Me** và **Who has acce
 - Đổi thời khóa biểu: sửa trang **TKB** trong Google Sheet.
 - Khung ngoài giờ: là dòng **Nghỉ trưa** và **Cuối giờ học** trong trang TKB. Sửa cột Bắt đầu/Kết thúc để đổi giờ.
   Trong ô của khung này ghi `CLB` (chiếm cả khung) hoặc `CLB Robotics 16:00–17:00` (chỉ chiếm khoảng giờ đó).
+
+## Khóa đăng ký toàn bộ (Admin)
+1. Mở Google Sheet → tải lại trang → menu **🔒 Phòng máy → Đặt / đổi mật khẩu quản trị** (lần đầu bắt buộc, ≥ 6 ký tự).
+2. Trên web, bấm **🔑 Quản trị** ở chân trang → nhập mật khẩu → **Khóa đăng ký toàn bộ** (có thể ghi thông báo).
+3. Khi khóa: mọi người vẫn xem lịch; các tiết đã đăng ký / đã duyệt **giữ nguyên**; chỉ chặn đăng ký mới.
+4. Mở lại: bấm **🔑 Quản trị → Mở đăng ký**, hoặc dùng menu **🔒 Phòng máy** trong Sheet.
+Nhập sai mật khẩu 5 lần → tạm chặn 10 phút.
