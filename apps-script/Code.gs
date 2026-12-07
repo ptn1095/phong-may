@@ -48,7 +48,7 @@ const DEFAULT_TKB = [
 // Ô trong khung này có thể ghi hoạt động cố định, VD "CLB" (chiếm cả khung) hoặc "CLB Robotics 16:00–17:00".
 const DEFAULT_WINDOWS = [
   ['Nghỉ trưa', '11:25', '13:35', '', '', '', '', '', '', '', '', '', ''],
-  ['Cuối giờ học', '15:45', '17:30', '', '', '', '', 'CLB', '', 'CLB', 'CLB', '', '']
+  ['Cuối giờ học', '15:45', '17:45', '', '', '', '', 'CLB 16:30–17:45', '', 'CLB 16:30–17:45', 'CLB 16:30–17:45', '', '']
 ];
 
 const BOOKING_HEADERS = ['Thời điểm gửi', 'Mã ĐK', 'Họ và tên', 'Email', 'Số điện thoại', 'Phòng',
@@ -470,6 +470,14 @@ function migrateWindows_(sh) {
     const at = after > 0 ? after : sh.getLastRow();
     sh.insertRowAfter(at);
     sh.getRange(at + 1, 1, 1, width).setNumberFormat('@').setValues([DEFAULT_WINDOWS[1].map(String)]).setBackground('#fff4d6');
+  } else {
+    // Bản cũ: khung 15:45–17:30 và "CLB" chiếm cả khung -> CLB 16:30–17:45
+    const r = col.indexOf(DEFAULT_WINDOWS[1][0]) + 1;
+    const rng = sh.getRange(r, 1, 1, width), row = rng.getDisplayValues()[0];
+    if (String(row[2]).trim() === '17:30') {
+      const nr = row.map((v, i) => i === 2 ? '17:45' : (i >= 3 && String(v).trim() === 'CLB' ? 'CLB 16:30–17:45' : v));
+      rng.setNumberFormat('@').setValues([nr]);
+    }
   }
 }
 

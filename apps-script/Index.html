@@ -493,7 +493,7 @@ footer{text-align:center;color:#fff;font-weight:600;opacity:.9;margin-top:10px;f
 
 <script>
 /* =================== DỮ LIỆU XEM THỬ / DỰ PHÒNG (khi chưa kết nối được Apps Script) =================== */
-const DEFAULT_WINDOWS=[{name:'Nghỉ trưa',start:'11:25',end:'13:35'},{name:'Cuối giờ học',start:'15:45',end:'17:30'}];
+const DEFAULT_WINDOWS=[{name:'Nghỉ trưa',start:'11:25',end:'13:35'},{name:'Cuối giờ học',start:'15:45',end:'17:45'}];
 const DEMO_DATA = (function(){
   const rows = [
     [1,'08:00','08:35','','','','','','','','','3A2–THOC1','4A6–CODI'],
@@ -506,7 +506,7 @@ const DEMO_DATA = (function(){
     [8,'15:10','15:45','','5A1–CODI','','4A4–CODI','','','5A4–CODI','','','']
   ];
   // Hoạt động cố định ngoài giờ: [phòng, thứ (0 = Thứ 2), khung, nội dung]
-  const acts = [['117T',2,'Cuối giờ học','CLB'],['117T',3,'Cuối giờ học','CLB'],['119T',3,'Cuối giờ học','CLB']];
+  const acts = [['117T',2,'Cuối giờ học','CLB 16:30–17:45'],['117T',3,'Cuối giờ học','CLB 16:30–17:45'],['119T',3,'Cuối giờ học','CLB 16:30–17:45']];
   const rooms=[{id:'117T',name:'Phòng máy 1',short:'P.117T',machines:32},{id:'119T',name:'Phòng máy 2',short:'P.119T',machines:30}];
   const tt={}, wt={}; rooms.forEach(r=>{tt[r.id]=[[],[],[],[],[]];wt[r.id]=[{},{},{},{},{}]});
   rows.forEach(r=>{ for(let d=0;d<5;d++) rooms.forEach((rm,ri)=>tt[rm.id][d][r[0]-1]=r[3+d*2+ri]); });
