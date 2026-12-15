@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sơ đồ chỗ ngồi phòng máy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#8a8fc0; --panel:#5cb8e6; --panel-in:#e9f6fe; --edge:#1f6fa0;
+  --paper:#fbefdf; --paper-edge:#c9977a; --ink:#23324a; --muted:#5d6b80;
+  --yellow:#ffc531; --yellow-d:#d99400; --orange:#ff9b3d; --orange-d:#cc6a12;
+  --green:#6cc04a; --green-d:#3f8f26; --red:#ef5350; --red-d:#b3302d;
+  --purple:#8f63d1; --purple-d:#5e3a9a; --gray:#a3acb7; --gray-d:#6f7986;
+  --desk:#c99d6b; --desk-d:#8d6337;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Baloo 2',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:var(--bg);
+  background-image:radial-gradient(rgba(255,255,255,.13) 2px,transparent 2.5px);background-size:26px 26px;
+  min-height:100vh;padding:16px 16px 40px;line-height:1.3}
+.wrap{max-width:1280px;margin:0 auto}
+button,input,select,textarea{font-family:inherit;font-size:16px;color:inherit}
+header{text-align:center;margin:6px 0 20px}
+.ribbon{position:relative;display:inline-block;background:var(--yellow);color:#7a4a00;font-weight:800;
+  font-size:clamp(20px,4.4vw,32px);padding:6px 34px;border-radius:10px;box-shadow:0 6px 0 var(--yellow-d);text-transform:uppercase}
+.links{margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pill{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.92);color:inherit;text-decoration:none;
+  border-radius:999px;padding:3px 14px;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.15);border:0;cursor:pointer}
+.pill.ok{background:#dff5d3;color:#2c6b17}
+.panel{background:var(--panel);border:4px solid var(--edge);border-radius:22px;box-shadow:0 7px 0 var(--edge);padding:12px;margin-bottom:18px}
+.inner{background:var(--panel-in);border-radius:14px;padding:12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lbl{font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.seg{display:inline-flex;background:#fff;border-radius:12px;padding:3px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.seg button{border:0;background:transparent;border-radius:9px;padding:4px 14px;font-weight:800;cursor:pointer}
+.seg button.on{background:var(--orange);color:#fff}
+select,input[type=text],input[type=password],textarea{border:3px solid var(--edge);border-radius:12px;padding:5px 10px;background:#fff}
+.btn{border:0;border-radius:12px;padding:6px 14px;font-weight:800;cursor:pointer;color:#fff;background:var(--purple);
+  box-shadow:0 4px 0 var(--purple-d);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--purple-d)}
+.btn.y{background:var(--yellow);color:#6b4100;box-shadow:0 4px 0 var(--yellow-d)}
+.btn.g{background:var(--green);box-shadow:0 4px 0 var(--green-d)}
+.btn.o{background:var(--orange);box-shadow:0 4px 0 var(--orange-d)}
+.btn.r{background:var(--red);box-shadow:0 4px 0 var(--red-d)}
+.btn.w{background:#fff;color:var(--ink);box-shadow:0 4px 0 #9fb3c6}
+.btn.on{outline:3px solid #fff;outline-offset:-6px}
+.btn:disabled{opacity:.5;cursor:default}
+.today{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{border:2px solid var(--edge);background:#fff;border-radius:999px;padding:1px 10px;font-weight:700;cursor:pointer;font-size:14px}
+.chip.now{background:var(--yellow);border-color:var(--yellow-d)}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.grid>*{min-width:0}
+h3{margin:0 0 8px;font-size:19px}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tabs button{flex:1;border:0;border-radius:10px 10px 4px 4px;padding:4px;font-weight:800;background:#cfe6f4;cursor:pointer;font-size:14px}
+.tabs button.on{background:var(--orange);color:#fff}
+.hint{font-size:14px;color:var(--muted)}
+.list{max-height:420px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:3px}
+.hs{display:flex;align-items:center;gap:6px;background:#fff;border-radius:9px;padding:2px 8px;border:2px solid transparent;cursor:grab;font-weight:600}
+.hs.free{border-color:var(--orange);background:#fff4e6}
+.hs.sel{outline:3px solid var(--purple)}
+.hs .no{margin-left:auto;font-size:13px;color:var(--muted)}
+.hs .x{border:0;background:none;cursor:pointer;color:var(--red-d);font-weight:800;padding:0 2px}
+textarea{width:100%;min-height:150px;font-size:15px}
+.warn{background:#fff3c4;border:3px dashed var(--yellow-d);border-radius:12px;padding:6px 10px;font-weight:700;color:#7a4a00;margin:8px 0}
+.err{background:#ffe1e0;border:3px solid var(--red);border-radius:12px;padding:6px 10px;font-weight:700;color:var(--red-d);margin:8px 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.selbar{display:none;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:6px 10px;margin-bottom:10px;border:3px solid var(--purple)}
+.selbar.show{display:flex}
+/* ---- sơ đồ phòng ---- */
+.room{background:var(--paper);border:4px solid var(--paper-edge);border-radius:18px;padding:14px;overflow:auto}
+.roomtitle{text-align:center;font-weight:800;font-size:20px;margin-bottom:8px}
+.roomtitle small{font-weight:600;color:var(--muted);font-size:15px}
+.floor{display:flex;gap:16px;align-items:stretch;justify-content:center;min-width:max-content;margin:0 auto}
+.rows{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:26px;align-items:center}
+.rowlbl{width:46px;font-size:13px;font-weight:800;color:var(--muted);text-align:right}
+.desk{display:flex;gap:4px;background:var(--desk);border-radius:10px;padding:5px;box-shadow:0 4px 0 var(--desk-d)}
+.seat{width:104px;min-height:70px;background:#fff;border-radius:8px;padding:3px 5px;position:relative;cursor:pointer;
+  display:flex;flex-direction:column;justify-content:center;text-align:center;border:3px solid transparent;user-select:none}
+.seat .num{position:absolute;top:1px;left:4px;font-size:12px;font-weight:800;color:#fff;background:var(--edge);border-radius:6px;padding:0 5px;line-height:17px}
+.seat .nm{font-weight:700;font-size:14px;line-height:1.1;margin-top:12px;word-break:break-word}
+.seat .nm + .nm{margin-top:2px;border-top:1px dashed #ccc;padding-top:2px}
+.seat .ic{position:absolute;top:0;right:3px;font-size:12px}
+.seat.empty .nm{color:#b7a690;font-weight:600}
+.seat.two{background:#fff0d9}
+.seat.broken{background:repeating-linear-gradient(45deg,#ffd9d8,#ffd9d8 6px,#fff 6px,#fff 12px)}
+.seat.broken .nm{color:var(--red-d)}
+.seat.absent .nm{text-decoration:line-through;color:#9aa3ad}
+.seat.absent{background:#eceff2}
+.seat.sel{border-color:var(--purple);box-shadow:0 0 0 3px #d8c8f3}
+.seat.over{border-color:var(--green)}
+.seat.bad{border-color:var(--red)}
+.teacher{display:flex;align-items:center;justify-content:center;background:#7d8fa8;color:#fff;font-weight:800;border-radius:12px;
+  padding:10px;writing-mode:vertical-rl;text-orientation:mixed;box-shadow:0 4px 0 #56657a}
+.teacher.h{writing-mode:horizontal-tb;margin:0 auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:12px;font-size:14px;color:var(--muted);font-weight:600}
+/* ---- trình chiếu ---- */
+#present{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column;padding:14px}
+#present.show{display:flex}
+#present .room{flex:1;display:flex;flex-direction:column;justify-content:center}
+#present .roomtitle{font-size:34px}
+#present .seat{width:var(--sw,130px);min-height:calc(var(--sw,130px)*.62)}
+#present .seat .nm{font-size:calc(var(--sw,130px)*.15)}
+#present .ptop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+/* ---- hộp thoại ---- */
+.modal{position:fixed;inset:0;background:rgba(20,25,50,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal.show{display:flex}
+.box{background:var(--panel-in);border:4px solid var(--edge);border-radius:20px;padding:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.box h3{margin-bottom:10px}
+.box .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.lrow{display:flex;gap:8px;align-items:center;margin:4px 0}
+.lrow input{flex:1}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:#23324a;color:#fff;padding:8px 16px;
+  border-radius:12px;font-weight:700;transition:transform .25s;z-index:70;max-width:90vw}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.apart{display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.apart div{background:#fff;border-radius:8px;padding:1px 8px;display:flex;align-items:center;gap:6px;font-size:14px}
+.apart button{margin-left:auto;border:0;background:none;color:var(--red-d);font-weight:800;cursor:pointer}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  body{background:#fff;padding:0}
+  header,.panel.top,.side,.tools,.selbar,.legend .noprint,#toast{display:none!important}
+  .grid{display:block}
+  .panel{border:0;box-shadow:none;padding:0;background:#fff}
+  .inner{padding:0;background:#fff}
+  .room{border:2px solid #999;overflow:visible}
+  .seat{border:1px solid #999!important;box-shadow:none}
+  .seat .num{background:#555}
+  .floor{transform-origin:top center}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="ribbon">Sơ đồ chỗ ngồi</div>
+    <div class="links">
+      <a class="pill" href="./">📅 Đăng ký phòng máy</a>
+      <a class="pill" href="https://ptn1095.github.io/PhieuTuongTac/cothuytools/" target="_top">🧰 CoThuyTools</a>
+      <button class="pill" id="btnLogin">🔑 Dùng danh sách có sẵn</button>
+    </div>
+  </header>
+
+  <div class="panel top">
+    <div class="bar">
+      <span class="lbl">Phòng</span>
+      <div class="seg" id="segRoom"></div>
+      <span class="lbl" style="margin-left:8px">Lớp</span>
+      <select id="selLop"></select>
+      <button class="btn w" id="btnNewLop">＋ Lớp khác</button>
+      <button class="btn y" id="btnNow">📅 Lớp đang học</button>
+    </div>
+    <div class="today" id="today"></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel side">
+      <div class="inner">
+        <h3>👩‍🎓 Danh sách lớp <span id="dsCount"></span></h3>
+        <div class="tabs" id="dsTabs">
+          <button data-t="list" class="on">Danh sách</button>
+          <button data-t="paste">Dán</button>
+          <button data-t="excel">Excel</button>
+        </div>
+        <div data-p="list">
+          <div class="hint" id="listHint"></div>
+          <div class="list" id="list"></div>
+        </div>
+        <div data-p="paste" hidden>
+          <div class="hint">Chép cột họ tên từ Excel, Word hay Zalo rồi dán vào đây, mỗi dòng một em.</div>
+          <textarea id="pasteBox" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;…"></textarea>
+          <div class="bar" style="margin-top:6px"><button class="btn g" id="btnPaste">✔ Dùng danh sách này</button></div>
+        </div>
+        <div data-p="excel" hidden>
+          <div class="hint">Chọn file Excel (.xlsx, .xls) hoặc .csv. Máy tự tìm cột họ tên.</div>
+          <input type="file" id="fileXls" accept=".xlsx,.xls,.csv" style="margin-top:8px;max-width:100%">
+          <div id="xlsMsg"></div>
+        </div>
+        <h3 style="margin-top:14px">🙅 Không ngồi cạnh nhau</h3>
+        <div class="hint">Chọn 2 em hay nói chuyện. Khi xếp ngẫu nhiên, máy tách các em ra xa.</div>
+        <div class="bar" style="margin-top:6px;gap:6px">
+          <select id="ap1" style="flex:1;min-width:0"></select><select id="ap2" style="flex:1;min-width:0"></select>
+          <button class="btn o" id="btnApart">＋</button>
+        </div>
+        <div class="apart" id="apartList"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="inner">
+        <div class="tools">
+          <button class="btn" id="btnAZ">🔤 Xếp theo tên A→Z</button>
+          <button class="btn o" id="btnRand">🎲 Xếp ngẫu nhiên</button>
+          <button class="btn w" id="btnClear">🧹 Xoá chỗ</button>
+          <button class="btn w" id="btnBroken">🛠 Máy hỏng</button>
+          <button class="btn g" id="btnPresent">📺 Chiếu lên màn hình</button>
+          <button class="btn y" id="btnPrint">🖨 In A4</button>
+          <button class="btn w" id="btnLayout">⚙️ Bố cục phòng</button>
+        </div>
+        <div class="selbar" id="selbar"></div>
+        <div id="msg"></div>
+        <div class="room" id="room"></div>
+        <div class="legend">
+          <span>📌 ngồi cố định</span><span>📝 có ghi chú</span><span class="noprint">Bấm 1 chỗ rồi bấm chỗ khác để đổi chỗ, hoặc kéo thả</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="present">
+  <div class="ptop">
+    <span class="pill" id="pClock"></span>
+    <span class="pill">Bấm vào tên để đánh dấu vắng / có mặt</span>
+    <button class="btn r" id="btnClosePresent">✖ Đóng (Esc)</button>
+  </div>
+  <div class="room" id="pRoom"></div>
+</div>
+
+<div class="modal" id="mLogin"><div class="box">
+  <h3>🔑 Dùng danh sách lớp có sẵn</h3>
+  <p class="hint" style="margin:0 0 8px">Nhập mật khẩu quản trị phòng máy (mật khẩu cô dùng cho nút 🔑 Quản trị). Danh sách học sinh chỉ mở được khi có mật khẩu, và sơ đồ được lưu vào Google Sheet để mở trên máy khác.</p>
+  <input type="password" id="pw" style="width:100%" autocomplete="current-password">
+  <div id="loginMsg"></div>
+  <div class="acts"><button class="btn w" data-close>Huỷ</button><button class="btn g" id="btnDoLogin">Mở</button></div>
+</div></div>
+
+<div class="modal" id="mLayout"><div class="box">
+  <h3>⚙️ Bố cục phòng <span id="lyRoom"></span></h3>
+  <p class="hint" style="margin:0 0 8px">Mỗi dãy một dòng: ghi số máy trên từng bàn, cách nhau bằng dấu cách. Ví dụ <b>2 2 2</b> là 3 bàn, mỗi bàn 2 máy.</p>
+  <div id="lyRows"></div>
+  <div class="bar" style="margin:6px 0"><button class="btn w" id="lyAdd">＋ Thêm dãy</button><b id="lyTotal"></b></div>
+  <div class="lrow"><span style="width:170px">Máy số 1 ở góc</span><select id="lyCorner">
+    <option value="bl">dưới, bên trái</option><option value="br">dưới, bên phải</option>
+    <option value="tl">trên, bên trái</option><option value="tr">trên, bên phải</option></select></div>
+  <div class="lrow"><span style="width:170px">Đánh số kiểu</span><select id="lySnake">
+    <option value="0">dãy nào cũng cùng chiều</option><option value="1">dích dắc (hết dãy quay đầu)</option></select></div>
+  <div class="lrow"><span style="width:170px">Bàn giáo viên</span><select id="lyTeacher">
+    <option value="right">bên phải</option><option value="left">bên trái</option>
+    <option value="bottom">phía dưới</option><option value="top">phía trên</option></select></div>
+  <div class="acts"><button class="btn w" id="lyReset">Về mặc định</button><button class="btn w" data-close>Huỷ</button><button class="btn g" id="lySave">Lưu</button></div>
+</div></div>
+
+<div class="modal" id="mNote"><div class="box">
+  <h3>📝 Ghi chú cho <span id="noteWho"></span></h3>
+  <textarea id="noteText" style="min-height:90px" placeholder="VD: mắt kém, cần ngồi gần; máy hay lỗi chuột…"></textarea>
+  <div class="acts"><button class="btn w" data-close>Huỷ</button><button class="btn g" id="btnNoteSave">Lưu</button></div>
+</div></div>
+
+<div class="modal" id="mNewLop"><div class="box">
+  <h3>＋ Lớp khác</h3>
+  <p class="hint" style="margin:0 0 8px">Gõ tên lớp hoặc nhóm (VD: 4A3, CLB Robotics).</p>
+  <input type="text" id="newLop" style="width:100%">
+  <div class="acts"><button class="btn w" data-close>Huỷ</button><button class="btn g" id="btnNewLopOk">Tạo</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+/* =================== CẤU HÌNH =================== */
+// Cùng link Apps Script với trang Đăng ký phòng máy (index.html)
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz1bAUM_smCnZ4wpIr---y_gcozZdxSdZzeZou7js8eBXGEMMx4PX7m84w3zeX31DX5/exec';
+const ROOMS = [{ id: '117T', name: 'Phòng máy 1', max: 32 }, { id: '119T', name: 'Phòng máy 2', max: 30 }];
+// Bố cục mặc định vẽ theo ảnh chụp phòng (cô sửa được bằng nút ⚙️ Bố cục phòng)
+const DEFAULT_LAYOUT = {
+  '117T': { rows: [[2, 2, 2, 2], [2, 2, 2, 2], [2, 2, 2, 2], [2, 2, 2, 2]], corner: 'br', snake: 0, teacher: 'right' },
+  '119T': { rows: [[2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2]], corner: 'br', snake: 0, teacher: 'right' }
+};
+const LOP_MAC_DINH = ['3A1','3A2','3A3','3A4','3A5','3A6','4A1','4A2','4A3','4A4','4A5','4A6','5A1','5A2','5A3','5A4','5A5','5A6',
+  '9A1','9A2','9A3','9A4','9A5','9A6','9A7','9A8','9A9','9A10'];
+
+/* =================== LƯU TRỮ =================== */
+// Mọi thứ lưu trên máy này (localStorage). Khi cô nhập mật khẩu, lưu thêm lên Google Sheet (trang SoDo).
+//   phong|117T  → bố cục + máy hỏng     ds|5A2 → danh sách lớp     sodo|117T|5A2 → chỗ ngồi của lớp ở phòng
+const LS = 'pm_sodo_v1';
+let STORE = {}; try { STORE = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { STORE = {}; }
+let PW = sessionStorage.getItem('pm_sodo_pw') || '';
+let CLOUD = false, DS_SHEET = [];   // DS_SHEET: [[lớp, họ tên]] từ trang DanhSach
+const dirty = new Set(); let saveTimer = null;
+function get(k) { const v = STORE[k]; return v ? v.d : null; }
+function put(k, d) {
+  STORE[k] = { d, t: Date.now() };
+  try { localStorage.setItem(LS, JSON.stringify(STORE)); } catch (e) { toast('Máy này hết chỗ lưu.'); }
+  if (CLOUD) { dirty.add(k); clearTimeout(saveTimer); saveTimer = setTimeout(flush, 1200); }
+}
+async function flush() {
+  const ks = [...dirty]; dirty.clear();
+  for (const k of ks) {
+    try { const r = await post({ op: 'save', key: k, data: STORE[k] || null }); if (!r.ok) throw new Error(r.message); }
+    catch (e) { dirty.add(k); toast('Chưa lưu lên Google Sheet được: ' + e.message); return; }
+  }
+}
+async function post(o) {
+  const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ action: 'sodo', password: PW }, o)) });
+  const t = await r.text(); let j; try { j = JSON.parse(t); } catch (e) { throw new Error('Máy chủ trả dữ liệu lạ.'); }
+  if (j && j.ok === undefined) throw new Error('Máy chủ chưa cập nhật.');
+  if (j && !j.ok && j.type !== 'auth' && !('ds' in j) && !('items' in j) && /họ và tên|email|phòng/i.test(j.message || ''))
+    throw new Error('OLD');   // Apps Script cũ chưa có phần sơ đồ: yêu cầu bị hiểu là phiếu đăng ký
+  return j;
+}
+
+/* =================== TRẠNG THÁI =================== */
+let ROOM = localStorage.getItem('pm_sodo_room') || '117T';
+let LOP = localStorage.getItem('pm_sodo_lop') || '';
+let SEL = null;            // {t:'seat', no} | {t:'hs', name}
+let MODE = '';             // '' | 'broken'
+let TKB = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+
+function layout(room) { return Object.assign({ broken: [] }, JSON.parse(JSON.stringify(DEFAULT_LAYOUT[room])), get('phong|' + room) || {}); }
+function dsOf(lop) {
+  const own = get('ds|' + lop); if (own) return own;
+  return DS_SHEET.filter(r => r[0].replace(/\s+/g, '') === lop.replace(/\s+/g, '')).map(r => r[1]);
+}
+function chart() {
+  const c = get('sodo|' + ROOM + '|' + LOP) || {};
+  return { seats: c.seats || {}, fixed: c.fixed || [], notes: c.notes || {}, apart: c.apart || [],
+    absent: c.absent && c.absent.date === today() ? c.absent : { date: today(), ids: [] } };
+}
+function saveChart(c) { put('sodo|' + ROOM + '|' + LOP, c); }
+
+/* ---- vị trí và số máy ---- */
+function seatsOf(room) {
+  const L = layout(room), R = L.rows.length, out = [];   // [{no, r, g, k, pos}]
+  L.rows.forEach((row, r) => { let pos = 0; row.forEach((n, g) => { for (let k = 0; k < n; k++) out.push({ r, g, k, pos: pos++ }); }); });
+  const bottom = L.corner[0] === 'b', left = L.corner[1] === 'l';
+  const order = [];
+  for (let i = 0; i < R; i++) {
+    const r = bottom ? R - 1 - i : i;
+    let cells = out.filter(s => s.r === r).sort((a, b) => a.pos - b.pos);
+    let ltr = left; if (L.snake && i % 2) ltr = !ltr;
+    if (!ltr) cells.reverse();
+    order.push(...cells);
+  }
+  order.forEach((s, i) => s.no = i + 1);
+  return out;
+}
+function nearby(a, b) { return a.r === b.r && Math.abs(a.pos - b.pos) === 1; }
+
+/* =================== VẼ =================== */
+function render() {
+  renderTop(); renderList(); renderRoom($('room'), false); renderSelbar(); renderApart(); renderMsg();
+  if ($('present').classList.contains('show')) renderPresent();
+}
+function knownLops() {
+  const s = new Set(LOP_MAC_DINH);
+  DS_SHEET.forEach(r => s.add(r[0].trim()));
+  Object.keys(STORE).forEach(k => { const m = k.match(/^(?:ds|sodo\|[^|]+)\|(.+)$/); if (m) s.add(m[1]); });
+  return [...s].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+}
+function renderTop() {
+  $('segRoom').innerHTML = ROOMS.map(r => `<button data-room="${r.id}" class="${r.id === ROOM ? 'on' : ''}">${r.id}</button>`).join('');
+  const ls = knownLops(); if (LOP && !ls.includes(LOP)) ls.unshift(LOP);
+  $('selLop').innerHTML = '<option value="">— chọn lớp —</option>' + ls.map(l => `<option ${l === LOP ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  $('btnLogin').textContent = CLOUD ? '☁️ Đã kết nối danh sách có sẵn' : '🔑 Dùng danh sách có sẵn';
+  $('btnLogin').classList.toggle('ok', CLOUD);
+  renderToday();
+}
+function renderList() {
+  const ds = LOP ? dsOf(LOP) : [], c = chart(), seatOf = {};
+  Object.entries(c.seats).forEach(([no, a]) => a.forEach(n => seatOf[n] = no));
+  $('dsCount').textContent = LOP ? `– ${LOP} (${ds.length} em)` : '';
+  const free = ds.filter(n => !seatOf[n]).length;
+  $('listHint').innerHTML = !LOP ? 'Chọn lớp ở trên trước.' : !ds.length
+    ? (CLOUD ? 'Lớp này chưa có trong danh sách có sẵn. Cô dán danh sách hoặc tải file Excel.' : 'Chưa có danh sách. Cô bấm <b>🔑 Dùng danh sách có sẵn</b>, hoặc dán / tải Excel.')
+    : free ? `<b style="color:var(--orange-d)">${free} em chưa có chỗ</b> (viền cam). Kéo tên vào máy, hoặc bấm tên rồi bấm máy.` : 'Em nào cũng đã có chỗ.';
+  $('list').innerHTML = ds.map(n => `<div class="hs ${seatOf[n] ? '' : 'free'} ${SEL && SEL.t === 'hs' && SEL.name === n ? 'sel' : ''}" draggable="true" data-hs="${esc(n)}">
+    ${c.fixed.includes(n) ? '📌' : ''}${esc(n)}<span class="no">${seatOf[n] ? 'máy ' + seatOf[n] : ''}</span>
+    <button class="x" title="Xoá em này khỏi danh sách" data-del="${esc(n)}">×</button></div>`).join('');
+  const opts = '<option value="">—</option>' + ds.map(n => `<option>${esc(n)}</option>`).join('');
+  $('ap1').innerHTML = opts; $('ap2').innerHTML = opts;
+}
+function renderRoom(el, big) {
+  const L = layout(ROOM), seats = seatsOf(ROOM), c = chart(), byPos = {};
+  seats.forEach(s => byPos[s.r + '-' + s.pos] = s);
+  const R = ROOMS.find(r => r.id === ROOM), total = seats.length;
+  const placed = Object.values(c.seats).reduce((a, x) => a + x.length, 0), abs = c.absent.ids.length;
+  const bad = badPairs(c, seats);
+  let rows = '';
+  L.rows.forEach((row, r) => {
+    let pos = 0, desks = '';
+    row.forEach(n => {
+      let cells = '';
+      for (let k = 0; k < n; k++) {
+        const s = byPos[r + '-' + pos++], names = c.seats[s.no] || [], broken = L.broken.includes(s.no);
+        const absent = names.length && names.every(x => c.absent.ids.includes(x));
+        const icons = (names.some(x => c.fixed.includes(x)) ? '📌' : '') + (names.some(x => c.notes[x]) ? '📝' : '');
+        const cls = ['seat', names.length ? '' : 'empty', names.length > 1 ? 'two' : '', broken ? 'broken' : '', absent ? 'absent' : '',
+          !big && SEL && SEL.t === 'seat' && SEL.no == s.no ? 'sel' : '', bad.has(s.no) ? 'bad' : ''].join(' ');
+        const body = broken && !names.length ? '<div class="nm">Máy hỏng</div>'
+          : names.length ? names.map(x => `<div class="nm">${esc(big ? tenGon(x) : x)}</div>`).join('') : '<div class="nm">trống</div>';
+        const title = names.map(x => x + (c.notes[x] ? ' – ' + c.notes[x] : '')).join('\n');
+        cells += `<div class="${cls}" data-no="${s.no}" draggable="${!big && names.length ? 'true' : 'false'}" title="${esc(title)}"><span class="num">${s.no}</span>${icons ? `<span class="ic">${icons}</span>` : ''}${body}</div>`;
+      }
+      desks += `<div class="desk">${cells}</div>`;
+    });
+    rows += `<div class="row">${big ? '' : `<div class="rowlbl">Dãy ${r + 1}</div>`}${desks}</div>`;
+  });
+  const t = `<div class="teacher ${/top|bottom/.test(L.teacher) ? 'h' : ''}">👩‍🏫 Bàn giáo viên</div>`;
+  let floor = `<div class="rows">${L.teacher === 'top' ? t : ''}${rows}${L.teacher === 'bottom' ? t : ''}</div>`;
+  if (L.teacher === 'left') floor = t + floor; if (L.teacher === 'right') floor = floor + t;
+  const sub = LOP ? `${placed} em có chỗ${abs ? ` · ${abs} vắng` : ''} · ${total - L.broken.length}/${total} máy dùng được` : 'Chưa chọn lớp';
+  el.innerHTML = `<div class="roomtitle">${LOP ? 'Lớp ' + esc(LOP) + ' – ' : ''}${R.name} (${ROOM})<br><small>${sub}${big ? '' : ' · ' + new Date().toLocaleDateString('vi-VN')}</small></div><div class="floor">${floor}</div>`;
+}
+function tenGon(n) { const a = n.trim().split(/\s+/); return a.length > 3 ? a[0] + ' ' + a.slice(-2).join(' ') : n; }
+function badPairs(c, seats) {
+  const where = {}, out = new Set();
+  seats.forEach(s => (c.seats[s.no] || []).forEach(n => where[n] = s));
+  c.apart.forEach(([a, b]) => { const A = where[a], B = where[b]; if (A && B && (A === B || nearby(A, B))) { out.add(A.no); out.add(B.no); } });
+  return out;
+}
+function renderSelbar() {
+  const b = $('selbar');
+  if (MODE === 'broken') { b.classList.add('show'); b.innerHTML = '<b>🛠 Bấm vào máy để đánh dấu hỏng / đã sửa.</b><button class="btn g" data-act="doneBroken">Xong</button>'; return; }
+  if (!SEL || SEL.t !== 'seat') { b.classList.remove('show'); return; }
+  const c = chart(), names = c.seats[SEL.no] || [];
+  if (!names.length) { b.classList.add('show'); b.innerHTML = `<b>Máy ${SEL.no} đang trống.</b> Bấm tên trong danh sách để xếp vào. <button class="btn w" data-act="unsel">Bỏ chọn</button>`; return; }
+  const fixed = names.every(n => c.fixed.includes(n)), absent = names.every(n => c.absent.ids.includes(n));
+  b.classList.add('show');
+  b.innerHTML = `<b>Máy ${SEL.no}: ${esc(names.join(', '))}</b> <span class="hint">Bấm máy khác để đổi chỗ.</span>
+    <button class="btn w" data-act="fix">${fixed ? 'Bỏ ghim' : '📌 Ngồi cố định'}</button>
+    <button class="btn w" data-act="absent">${absent ? '✔ Có mặt' : '🚫 Vắng hôm nay'}</button>
+    <button class="btn w" data-act="note">📝 Ghi chú</button>
+    <button class="btn w" data-act="out">↩ Bỏ ra khỏi chỗ</button>
+    <button class="btn w" data-act="unsel">✖</button>`;
+}
+function renderApart() {
+  const c = chart();
+  $('apartList').innerHTML = c.apart.map((p, i) => `<div>${esc(p[0])} ↔ ${esc(p[1])}<button data-unapart="${i}">×</button></div>`).join('');
+}
+function renderMsg() {
+  if (!LOP) { $('msg').innerHTML = ''; return; }
+  const ds = dsOf(LOP), L = layout(ROOM), good = seatsOf(ROOM).length - L.broken.length, c = chart();
+  const two = Object.entries(c.seats).filter(([, a]) => a.length > 1).map(([no]) => no);
+  let h = '';
+  if (ds.length > good) h += `<div class="warn">Lớp ${esc(LOP)} có ${ds.length} em nhưng phòng chỉ còn ${good} máy dùng được. Khi xếp, ${ds.length - good} máy sẽ có 2 em ngồi chung${two.length ? ' (máy ' + two.join(', ') + ')' : ''}.</div>`;
+  const bad = badPairs(c, seatsOf(ROOM));
+  if (bad.size) h += `<div class="warn">Có em trong mục “Không ngồi cạnh nhau” đang ngồi gần nhau (viền đỏ). Bấm 🎲 để xếp lại hoặc đổi chỗ tay.</div>`;
+  $('msg').innerHTML = h;
+}
+function renderToday() {
+  const el = $('today');
+  if (!TKB) { el.innerHTML = ''; return; }
+  const d = dayIdx(), now = nowMin(), tt = (TKB.timetable[ROOM] || [])[d] || [];
+  if (d < 0) { el.innerHTML = '<span class="lbl">Hôm nay không có lịch.</span>'; return; }
+  const chips = (TKB.periods || []).map(p => ({ p, lop: lopOf(tt[p.p - 1]) })).filter(x => x.lop);
+  el.innerHTML = chips.length ? '<span class="lbl">Hôm nay ở ' + ROOM + ':</span>' + chips.map(x =>
+    `<button class="chip ${toMin(x.p.start) <= now && now < toMin(x.p.end) ? 'now' : ''}" data-lop="${esc(x.lop)}">Tiết ${x.p.p} · ${esc(x.lop)}</button>`).join('')
+    : '<span class="lbl">Hôm nay phòng ' + ROOM + ' không có tiết.</span>';
+}
+function renderPresent() {
+  renderRoom($('pRoom'), true);
+  // co giãn ô cho vừa màn hình
+  const L = layout(ROOM), cols = Math.max(...L.rows.map(r => r.reduce((a, b) => a + b, 0))), desks = Math.max(...L.rows.map(r => r.length));
+  const w = (innerWidth - 140 - desks * 40) / cols, h = (innerHeight - 200) / L.rows.length / 0.72;
+  $('present').style.setProperty('--sw', Math.max(80, Math.min(220, w, h)) + 'px');
+  $('pClock').textContent = '🕒 ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+}
+
+/* =================== THỜI KHOÁ BIỂU =================== */
+function vnParts() { const o = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).forEach(x => o[x.type] = x.value); return o; }
+function dayIdx() { return ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].indexOf(vnParts().weekday); }
+function nowMin() { const o = vnParts(); return +o.hour * 60 + +o.minute; }
+function toMin(t) { const p = String(t).split(':'); return +p[0] * 60 + +(p[1] || 0); }
+function lopOf(cell) { const m = String(cell || '').split(/[–-]/)[0].trim(); return /^\d/.test(m) ? m : ''; }
+async function loadTKB() {
+  try { const r = await fetch(SCRIPT_URL + '?action=data&t=' + Date.now()); TKB = await r.json(); renderToday(); } catch (e) {}
+}
+function lopNow() {
+  if (!TKB) return null;
+  const d = dayIdx(), now = nowMin(); if (d < 0) return null;
+  for (const R of ROOMS) {
+    const tt = (TKB.timetable[R.id] || [])[d] || [];
+    for (const p of TKB.periods || []) if (toMin(p.start) - 10 <= now && now < toMin(p.end)) { const l = lopOf(tt[p.p - 1]); if (l) return { room: R.id, lop: l, p: p.p }; }
+  }
+  return null;
+}
+
+/* =================== XẾP CHỖ =================== */
+function tenSort(a, b) {
+  const k = s => { const w = s.trim().split(/\s+/); return w[w.length - 1] + ' ' + w.slice(0, -1).join(' '); };
+  return k(a).localeCompare(k(b), 'vi');
+}
+function arrange(kind) {
+  if (!LOP) return toast('Chọn lớp trước.');
+  const ds = dsOf(LOP); if (!ds.length) return toast('Lớp chưa có danh sách.');
+  const c = chart(), L = layout(ROOM), seats = seatsOf(ROOM).sort((a, b) => a.no - b.no);
+  const keep = {};   // em ngồi cố định giữ nguyên chỗ
+  Object.entries(c.seats).forEach(([no, a]) => { const f = a.filter(n => c.fixed.includes(n) && ds.includes(n)); if (f.length) keep[no] = f; });
+  const kept = new Set(Object.values(keep).flat());
+  let rest = ds.filter(n => !kept.has(n));
+  const free = seats.filter(s => !L.broken.includes(s.no) && !keep[s.no]);
+  const fill = list => {
+    const out = JSON.parse(JSON.stringify(keep));
+    const cap = free.length ? free : seats.filter(s => !L.broken.includes(s.no));
+    list.forEach((n, i) => { if (i < cap.length) (out[cap[i].no] = out[cap[i].no] || []).push(n); });
+    // lớp đông hơn số máy: các em còn lại ngồi chung, rải đều từ máy cuối
+    list.slice(cap.length).forEach((n, i) => { const s = cap[cap.length - 1 - (i % cap.length)]; (out[s.no] = out[s.no] || []).push(n); });
+    return out;
+  };
+  let msg = kind === 'az' ? 'Đã xếp theo tên A→Z.' : 'Đã xếp ngẫu nhiên.', ok = true;
+  if (kind === 'az') c.seats = fill(rest.sort(tenSort));
+  else {
+    let best = null, bestBad = 1e9;
+    for (let t = 0; t < 400 && bestBad; t++) {
+      const sh = rest.slice(); for (let i = sh.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [sh[i], sh[j]] = [sh[j], sh[i]]; }
+      const s = fill(sh), n = badPairs(Object.assign({}, c, { seats: s }), seats).size;
+      if (n < bestBad) { best = s; bestBad = n; }
+    }
+    c.seats = best;
+    if (bestBad) { msg = 'Chưa tách được hết các em hay nói chuyện (phòng chật). Cô đổi tay giúp.'; ok = false; }
+  }
+  SEL = null; saveChart(c); render(); toast(msg, ok);
+}
+function seatOfName(c, n) { return Object.keys(c.seats).find(no => c.seats[no].includes(n)); }
+function moveTo(c, fromNo, toNo) {   // đổi chỗ 2 máy
+  if (fromNo == toNo) return;
+  const a = c.seats[fromNo] || [], b = c.seats[toNo] || [];
+  if (b.length) c.seats[fromNo] = b; else delete c.seats[fromNo];
+  if (a.length) c.seats[toNo] = a; else delete c.seats[toNo];
+}
+function placeName(c, n, toNo) {   // đưa 1 em vào máy; em đang ngồi ở máy đó ra danh sách
+  const from = seatOfName(c, n);
+  if (from) { c.seats[from] = c.seats[from].filter(x => x !== n); if (!c.seats[from].length) delete c.seats[from]; }
+  const old = c.seats[toNo] || [];
+  if (from && old.length) c.seats[from] = old;
+  c.seats[toNo] = [n];
+}
+
+/* =================== ĐỌC DANH SÁCH =================== */
+function cleanName(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+function looksName(s) { s = cleanName(s); return s.length >= 2 && /\p{L}/u.test(s) && !/^\d+[A-Za-z]\d+$/.test(s) && !/^(stt|họ|tên|lớp|giới|ngày|nam|nữ|ghi chú)/i.test(s) && !/\d{2}[\/.-]\d{2}/.test(s); }
+function rowsToNames(rows) {
+  rows = rows.map(r => r.map(cleanName));
+  // tìm dòng tiêu đề có cột họ tên
+  for (let i = 0; i < Math.min(rows.length, 15); i++) {
+    const r = rows[i].map(x => x.toLowerCase());
+    const full = r.findIndex(x => /họ (và )?tên|ho ten|họ tên học sinh|tên học sinh/.test(x));
+    const ho = r.findIndex(x => /^họ( và)?( tên)? đệm$|^họ$|^họ đệm$/.test(x)), ten = r.findIndex(x => x === 'tên');
+    if (ho >= 0 && ten >= 0) return rows.slice(i + 1).map(x => cleanName(x[ho] + ' ' + x[ten])).filter(looksName);
+    if (full >= 0) {
+      // "Họ và tên" gộp 2 ô (họ đệm | tên)
+      const out = rows.slice(i + 1).map(x => { let v = x[full]; if (x[full + 1] && !r[full + 1] && /^\p{L}+$/u.test(x[full + 1])) v += ' ' + x[full + 1]; return cleanName(v); });
+      return out.filter(looksName);
+    }
+  }
+  // không có tiêu đề: mỗi dòng lấy ô giống tên nhất
+  return rows.map(r => {
+    const c = r.filter(looksName);
+    if (c.length >= 2 && !/\s/.test(c[c.length - 1]) && /\s/.test(c[c.length - 2])) return c[c.length - 2] + ' ' + c[c.length - 1];
+    return c.sort((a, b) => b.split(' ').length - a.split(' ').length || b.length - a.length)[0] || '';
+  }).filter(Boolean);
+}
+function uniq(names) {
+  const seen = {}, out = [];
+  names.forEach(n => { n = n.replace(/^\d+[.)\s]+/, '').trim(); if (!n) return; let k = n, i = 2; while (seen[k]) k = n + ' (' + i++ + ')'; seen[k] = 1; out.push(k); });
+  return out;
+}
+function setDs(names) {
+  if (!LOP) return toast('Chọn lớp trước.');
+  names = uniq(names); if (!names.length) return toast('Không tìm thấy tên học sinh nào.');
+  put('ds|' + LOP, names);
+  // bỏ khỏi sơ đồ những em không còn trong danh sách
+  ROOMS.forEach(R => { const k = 'sodo|' + R.id + '|' + LOP, c = get(k); if (!c || !c.seats) return;
+    Object.keys(c.seats).forEach(no => { c.seats[no] = c.seats[no].filter(n => names.includes(n)); if (!c.seats[no].length) delete c.seats[no]; }); put(k, c); });
+  showTab('list'); render(); toast(`Đã lưu danh sách ${LOP}: ${names.length} em.`, true);
+}
+let XLSX_P = null;
+function loadXLSX() { return XLSX_P = XLSX_P || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = () => no(new Error('Không tải được bộ đọc Excel.')); document.head.appendChild(s); }); }
+
+/* =================== ĐĂNG NHẬP / ĐỒNG BỘ =================== */
+async function login(pw) {
+  PW = pw;
+  const r = await post({ op: 'danhSach' });
+  if (!r.ok) { PW = ''; throw new Error(r.message || 'Không mở được.'); }
+  DS_SHEET = r.ds || [];
+  sessionStorage.setItem('pm_sodo_pw', pw);
+  const l = await post({ op: 'load' });
+  if (l.ok) {
+    Object.entries(l.items || {}).forEach(([k, v]) => { if (!STORE[k] || (v && v.t > STORE[k].t)) STORE[k] = v; });
+    try { localStorage.setItem(LS, JSON.stringify(STORE)); } catch (e) {}
+    // những gì trên máy này mới hơn thì gửi lên
+    Object.keys(STORE).forEach(k => { const v = l.items[k]; if (!v || STORE[k].t > v.t) dirty.add(k); });
+  }
+  CLOUD = true; if (dirty.size) flush();
+}
+
+/* =================== SỰ KIỆN =================== */
+function toast(m, ok) { const t = $('toast'); t.textContent = m; t.style.background = ok ? '#2c6b17' : '#23324a'; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 3200); }
+function openM(id) { $(id).classList.add('show'); const i = $(id).querySelector('input,textarea'); i && setTimeout(() => i.focus(), 50); }
+function closeM(el) { el.closest('.modal').classList.remove('show'); }
+function showTab(t) { document.querySelectorAll('#dsTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== t); }
+function setRoom(r) { ROOM = r; SEL = null; MODE = ''; localStorage.setItem('pm_sodo_room', r); render(); }
+function setLop(l) { LOP = l; SEL = null; localStorage.setItem('pm_sodo_lop', l); render(); }
+
+function seatClick(no, big) {
+  const c = chart();
+  if (big) {   // trình chiếu: bấm để đánh dấu vắng
+    const names = c.seats[no] || []; if (!names.length) return;
+    const all = names.every(n => c.absent.ids.includes(n));
+    c.absent.ids = all ? c.absent.ids.filter(n => !names.includes(n)) : [...new Set([...c.absent.ids, ...names])];
+    saveChart(c); render(); return;
+  }
+  if (MODE === 'broken') {
+    const k = 'phong|' + ROOM, L = layout(ROOM);
+    L.broken = L.broken.includes(no) ? L.broken.filter(x => x !== no) : [...L.broken, no];
+    put(k, L); render(); return;
+  }
+  if (!LOP) return toast('Chọn lớp trước.');
+  if (SEL && SEL.t === 'hs') { placeName(c, SEL.name, no); SEL = null; saveChart(c); render(); return; }
+  if (SEL && SEL.t === 'seat' && SEL.no != no) { moveTo(c, SEL.no, no); SEL = null; saveChart(c); render(); return; }
+  SEL = SEL && SEL.t === 'seat' && SEL.no == no ? null : { t: 'seat', no }; render();
+}
+function bind() {
+  $('segRoom').onclick = e => { const b = e.target.closest('[data-room]'); b && setRoom(b.dataset.room); };
+  $('selLop').onchange = e => setLop(e.target.value);
+  $('btnNewLop').onclick = () => { $('newLop').value = ''; openM('mNewLop'); };
+  $('btnNewLopOk').onclick = () => { const v = cleanName($('newLop').value); if (!v) return; closeM($('btnNewLopOk')); setLop(v); showTab('paste'); };
+  $('btnNow').onclick = () => { const n = lopNow(); if (!n) return toast(TKB ? 'Bây giờ không có lớp nào học ở phòng máy.' : 'Chưa đọc được thời khoá biểu.'); ROOM = n.room; localStorage.setItem('pm_sodo_room', n.room); setLop(n.lop); toast(`Tiết ${n.p}: lớp ${n.lop} ở phòng ${n.room}.`, true); };
+  $('today').onclick = e => { const b = e.target.closest('[data-lop]'); b && setLop(b.dataset.lop); };
+  $('dsTabs').onclick = e => { const b = e.target.closest('[data-t]'); b && showTab(b.dataset.t); };
+  $('btnPaste').onclick = () => setDs(rowsToNames($('pasteBox').value.split(/\r?\n/).map(l => l.split('\t'))));
+  $('fileXls').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; $('xlsMsg').innerHTML = '<div class="hint">Đang đọc…</div>';
+    try {
+      await loadXLSX(); const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      let names = [];
+      for (const sn of wb.SheetNames) { names = rowsToNames(XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '', raw: false })); if (names.length) break; }
+      $('xlsMsg').innerHTML = ''; setDs(names);
+    } catch (err) { $('xlsMsg').innerHTML = `<div class="err">${esc(err.message)}</div>`; }
+    e.target.value = '';
+  };
+  $('list').onclick = e => {
+    const d = e.target.closest('[data-del]');
+    if (d) { const n = d.dataset.del; if (!confirm('Xoá ' + n + ' khỏi danh sách lớp ' + LOP + '?')) return; setDs(dsOf(LOP).filter(x => x !== n)); return; }
+    const h = e.target.closest('[data-hs]'); if (!h) return;
+    const n = h.dataset.hs, c = chart();
+    if (SEL && SEL.t === 'seat') { placeName(c, n, SEL.no); SEL = null; saveChart(c); render(); return; }
+    SEL = SEL && SEL.t === 'hs' && SEL.name === n ? null : { t: 'hs', name: n }; render();
+  };
+  $('room').onclick = e => { const s = e.target.closest('[data-no]'); s && seatClick(+s.dataset.no, false); };
+  $('pRoom').onclick = e => { const s = e.target.closest('[data-no]'); s && seatClick(+s.dataset.no, true); };
+  // kéo thả
+  let drag = null;
+  document.addEventListener('dragstart', e => { const s = e.target.closest('[data-no],[data-hs]'); if (!s) return; drag = s.dataset.no ? { no: +s.dataset.no } : { name: s.dataset.hs }; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'x'); });
+  $('room').addEventListener('dragover', e => { const s = e.target.closest('[data-no]'); if (s && drag) { e.preventDefault(); s.classList.add('over'); } });
+  $('room').addEventListener('dragleave', e => { const s = e.target.closest('[data-no]'); s && s.classList.remove('over'); });
+  $('room').addEventListener('drop', e => {
+    const s = e.target.closest('[data-no]'); if (!s || !drag || !LOP) return; e.preventDefault();
+    const c = chart(), to = +s.dataset.no;
+    if (drag.no) moveTo(c, drag.no, to); else placeName(c, drag.name, to);
+    drag = null; SEL = null; saveChart(c); render();
+  });
+  $('list').addEventListener('dragover', e => { if (drag && drag.no) e.preventDefault(); });
+  $('list').addEventListener('drop', e => { if (!drag || !drag.no) return; e.preventDefault(); const c = chart(); delete c.seats[drag.no]; drag = null; saveChart(c); render(); });
+
+  $('selbar').onclick = e => {
+    const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+    if (a === 'doneBroken') { MODE = ''; $('btnBroken').classList.remove('on'); render(); return; }
+    if (a === 'unsel') { SEL = null; render(); return; }
+    const c = chart(), names = c.seats[SEL.no] || [];
+    if (a === 'fix') { const all = names.every(n => c.fixed.includes(n)); c.fixed = all ? c.fixed.filter(n => !names.includes(n)) : [...new Set([...c.fixed, ...names])]; }
+    if (a === 'absent') { const all = names.every(n => c.absent.ids.includes(n)); c.absent.ids = all ? c.absent.ids.filter(n => !names.includes(n)) : [...new Set([...c.absent.ids, ...names])]; }
+    if (a === 'out') { delete c.seats[SEL.no]; SEL = null; }
+    if (a === 'note') { $('noteWho').textContent = names.join(', '); $('noteText').value = c.notes[names[0]] || ''; openM('mNote'); return; }
+    saveChart(c); render();
+  };
+  $('btnNoteSave').onclick = () => { const c = chart(), v = $('noteText').value.trim(); (c.seats[SEL.no] || []).forEach(n => { if (v) c.notes[n] = v; else delete c.notes[n]; }); saveChart(c); closeM($('btnNoteSave')); render(); };
+  $('btnApart').onclick = () => {
+    const a = $('ap1').value, b = $('ap2').value; if (!a || !b || a === b) return toast('Chọn 2 em khác nhau.');
+    const c = chart(); if (!c.apart.some(p => p.includes(a) && p.includes(b))) c.apart.push([a, b]); saveChart(c); render();
+  };
+  $('apartList').onclick = e => { const b = e.target.closest('[data-unapart]'); if (!b) return; const c = chart(); c.apart.splice(+b.dataset.unapart, 1); saveChart(c); render(); };
+
+  $('btnAZ').onclick = () => arrange('az');
+  $('btnRand').onclick = () => arrange('rand');
+  $('btnClear').onclick = () => { if (!LOP) return; if (!confirm('Xoá chỗ ngồi của lớp ' + LOP + ' ở phòng ' + ROOM + '? (Các em ngồi cố định 📌 cũng bị xoá chỗ.)')) return; const c = chart(); c.seats = {}; SEL = null; saveChart(c); render(); };
+  $('btnBroken').onclick = () => { MODE = MODE === 'broken' ? '' : 'broken'; SEL = null; $('btnBroken').classList.toggle('on', MODE === 'broken'); render(); };
+  $('btnPresent').onclick = () => { $('present').classList.add('show'); renderPresent(); document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); };
+  const closeP = () => { $('present').classList.remove('show'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); };
+  $('btnClosePresent').onclick = closeP;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeP(); document.querySelectorAll('.modal.show').forEach(m => m.classList.remove('show')); } });
+  addEventListener('resize', () => $('present').classList.contains('show') && renderPresent());
+  $('btnPrint').onclick = () => { SEL = null; MODE = ''; render(); setTimeout(() => print(), 50); };
+
+  // bố cục phòng
+  const lyRow = (v, i) => `<div class="lrow"><span style="width:60px;font-weight:700">Dãy ${i + 1}</span><input type="text" value="${v}"><button class="btn w" data-rm>×</button></div>`;
+  const lyTotal = () => { const n = [...$('lyRows').querySelectorAll('input')].reduce((a, i) => a + i.value.split(/\D+/).filter(Boolean).reduce((x, y) => x + +y, 0), 0), mx = ROOMS.find(r => r.id === ROOM).max; $('lyTotal').textContent = `Tổng: ${n} máy (phòng có ${mx} máy)`; $('lyTotal').style.color = n === mx ? 'var(--green-d)' : 'var(--red-d)'; };
+  const fillLy = L => { $('lyRoom').textContent = ROOM; $('lyRows').innerHTML = L.rows.map((r, i) => lyRow(r.join(' '), i)).join(''); $('lyCorner').value = L.corner; $('lySnake').value = String(L.snake ? 1 : 0); $('lyTeacher').value = L.teacher; lyTotal(); };
+  $('btnLayout').onclick = () => { fillLy(layout(ROOM)); openM('mLayout'); };
+  $('lyRows').oninput = lyTotal;
+  $('lyRows').onclick = e => { if (e.target.closest('[data-rm]')) { e.target.closest('.lrow').remove(); [...$('lyRows').children].forEach((r, i) => r.firstChild.textContent = 'Dãy ' + (i + 1)); lyTotal(); } };
+  $('lyAdd').onclick = () => { $('lyRows').insertAdjacentHTML('beforeend', lyRow('2 2', $('lyRows').children.length)); lyTotal(); };
+  $('lyReset').onclick = () => fillLy(Object.assign({ broken: [] }, DEFAULT_LAYOUT[ROOM]));
+  $('lySave').onclick = () => {
+    const rows = [...$('lyRows').querySelectorAll('input')].map(i => i.value.split(/\D+/).filter(Boolean).map(Number).filter(n => n > 0 && n < 10)).filter(r => r.length);
+    if (!rows.length) return toast('Cần ít nhất 1 dãy.');
+    const L = layout(ROOM), n = rows.flat().reduce((a, b) => a + b, 0);
+    Object.assign(L, { rows, corner: $('lyCorner').value, snake: +$('lySnake').value, teacher: $('lyTeacher').value });
+    L.broken = L.broken.filter(x => x <= n);
+    put('phong|' + ROOM, L); closeM($('lySave')); render();
+    toast('Đã lưu bố cục phòng ' + ROOM + '. Số máy thay đổi thì cô xếp lại chỗ cho các lớp.', true);
+  };
+
+  $('btnLogin').onclick = () => { if (CLOUD) return toast('Đã kết nối. Sơ đồ tự lưu lên Google Sheet.', true); $('pw').value = ''; $('loginMsg').innerHTML = ''; openM('mLogin'); };
+  const doLogin = async () => {
+    $('btnDoLogin').disabled = true; $('loginMsg').innerHTML = '<div class="hint">Đang mở…</div>';
+    try { await login($('pw').value); closeM($('btnDoLogin')); render(); toast(`Đã mở danh sách có sẵn (${new Set(DS_SHEET.map(r => r[0])).size} lớp).`, true); }
+    catch (e) { $('loginMsg').innerHTML = `<div class="err">${e.message === 'OLD' ? 'Máy chủ Google Sheet chưa được cập nhật phần sơ đồ chỗ ngồi. Cô làm theo hướng dẫn trong README (mục Sơ đồ chỗ ngồi) rồi thử lại.' : esc(e.message)}</div>`; }
+    $('btnDoLogin').disabled = false;
+  };
+  $('btnDoLogin').onclick = doLogin; $('pw').onkeydown = e => { if (e.key === 'Enter') doLogin(); };
+  $('newLop').onkeydown = e => { if (e.key === 'Enter') $('btnNewLopOk').click(); };
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeM(b));
+  document.querySelectorAll('.modal').forEach(m => m.onclick = e => { if (e.target === m) m.classList.remove('show'); });
+}
+
+(async function init() {
+  if (!ROOMS.some(r => r.id === ROOM)) ROOM = '117T';
+  bind(); render();
+  loadTKB();
+  if (PW) { try { await login(PW); render(); } catch (e) { PW = ''; sessionStorage.removeItem('pm_sodo_pw'); } }
+})();
+</script>
+</body>
+</html>

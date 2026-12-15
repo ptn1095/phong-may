@@ -33,3 +33,18 @@ Web app phải được triển khai với **Execute as: Me** và **Who has acce
 3. Khi khóa: mọi người vẫn xem lịch; các tiết đã đăng ký / đã duyệt **giữ nguyên**; chỉ chặn đăng ký mới.
 4. Mở lại: bấm **🔑 Quản trị → Mở đăng ký**, hoặc dùng menu **🔒 Phòng máy** trong Sheet.
 Nhập sai mật khẩu 5 lần → tạm chặn 10 phút.
+
+## Sơ đồ chỗ ngồi (`sodo.html`)
+Nút **🪑 Sơ đồ chỗ ngồi** trên trang chính. Chọn phòng, chọn lớp, rồi:
+- Lấy danh sách: **🔑 Dùng danh sách có sẵn** (trang *DanhSach* của bảng *Kết quả Phiếu tương tác*, cần mật khẩu quản trị), hoặc **Dán** / tải **Excel**.
+- **🔤 Xếp theo tên A→Z** hoặc **🎲 Xếp ngẫu nhiên**; bấm 1 máy rồi bấm máy khác (hoặc kéo thả) để đổi chỗ.
+- Bấm vào máy có học sinh: **📌 Ngồi cố định**, **🚫 Vắng hôm nay**, **📝 Ghi chú**, **↩ Bỏ ra khỏi chỗ**.
+- **🙅 Không ngồi cạnh nhau**: khi xếp ngẫu nhiên máy tách các cặp này ra; ngồi gần nhau thì viền đỏ.
+- **🛠 Máy hỏng**: máy đó bị bỏ qua khi xếp. Lớp đông hơn số máy thì vài máy có 2 em ngồi chung.
+- **📺 Chiếu lên màn hình** (bấm tên để đánh dấu vắng), **🖨 In A4**, **⚙️ Bố cục phòng** (số dãy, số máy mỗi bàn, máy số 1 ở góc nào).
+- **📅 Lớp đang học**: đọc thời khoá biểu, mở đúng lớp đang học ở phòng máy.
+
+Sơ đồ lưu trên máy đang dùng. Khi đã nhập mật khẩu, sơ đồ lưu thêm vào trang tính **SoDo** của Google Sheet để mở trên máy khác.
+
+**Cập nhật Apps Script (làm 1 lần):** mở Google Sheet phòng máy → *Tiện ích mở rộng → Apps Script* → dán toàn bộ `apps-script/Code.gs` mới → Lưu →
+*Triển khai → Quản lý các bản triển khai* → ✏️ → *Phiên bản: Phiên bản mới* → *Triển khai*. Lần đầu Google hỏi quyền mở bảng *Kết quả Phiếu tương tác*: chọn *Cho phép*.
