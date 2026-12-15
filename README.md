@@ -33,3 +33,7 @@ Web app phải được triển khai với **Execute as: Me** và **Who has acce
 3. Khi khóa: mọi người vẫn xem lịch; các tiết đã đăng ký / đã duyệt **giữ nguyên**; chỉ chặn đăng ký mới.
 4. Mở lại: bấm **🔑 Quản trị → Mở đăng ký**, hoặc dùng menu **🔒 Phòng máy** trong Sheet.
 Nhập sai mật khẩu 5 lần → tạm chặn 10 phút.
+
+## Sơ đồ chỗ ngồi
+Nút **🪑 Sơ đồ chỗ ngồi** mở trang sơ đồ phòng 117T – 119T trong **Khu vườn lớp học** (kho PhieuTuongTac, `quanlylop/sodo.html`),
+dùng danh sách học sinh cô đã mở ở Khu vườn lớp học (chỉ lưu trên máy cô).
