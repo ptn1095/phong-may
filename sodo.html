@@ -79,6 +79,9 @@ textarea{width:100%;min-height:150px;font-size:15px}
 .row{display:flex;gap:26px;align-items:center}
 .desk.one{min-width:222px;justify-content:flex-end}
 #present .desk.one{min-width:calc(var(--sw,130px)*2 + 14px)}
+.desk.ghost{background:none;box-shadow:none;flex-direction:column;align-items:center;padding:0 5px}
+.desk.ghost .gw{display:flex;gap:4px;height:0;overflow:hidden}
+.desk.ghost .gw .seat{min-height:0;padding:0;border:0}
 .sidecol{justify-content:space-around;margin-top:0}
 .rowlbl{width:46px;font-size:13px;font-weight:800;color:var(--muted);text-align:right}
 .desk{display:flex;gap:4px;background:var(--desk);border-radius:10px;padding:5px;box-shadow:0 4px 0 var(--desk-d)}
@@ -248,6 +251,7 @@ textarea{width:100%;min-height:150px;font-size:15px}
   <div class="lrow"><span style="width:170px">Bàn giáo viên</span><select id="lyTeacher">
     <option value="right">bên phải</option><option value="left">bên trái</option>
     <option value="bottom">phía dưới</option><option value="top">phía trên, ở giữa</option><option value="topright">phía trên, bên phải</option></select></div>
+  <div class="lrow"><span style="width:170px">Bàn GV thẳng dãy bàn số</span><input type="text" id="lyTCol" style="max-width:60px" placeholder="—"><span class="hint">(đếm từ trái, để trống = ở giữa)</span></div>
   <div class="acts"><button class="btn w" id="lyReset">Về mặc định</button><button class="btn w" data-close>Huỷ</button><button class="btn g" id="lySave">Lưu</button></div>
 </div></div>
 
@@ -274,7 +278,7 @@ const ROOMS = [{ id: '117T', name: 'Phòng máy 1', max: 32 }, { id: '119T', nam
 // Bố cục mặc định vẽ theo ảnh chụp phòng (cô sửa được bằng nút ⚙️ Bố cục phòng)
 const DEFAULT_LAYOUT = {
   // 117T: bàn GV phía trên; 3 dãy bàn, 6 hàng ngang. Dãy bên phải (gần bàn GV): 4 máy đơn (số 1–4), 2 hàng dưới cùng là bàn đôi.
-  '117T': { rows: [[2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 2], [2, 2, 2]], side: 0, sideAt: 'left', sideFirst: 0, singleFirst: 1, corner: 'tl', snake: 0, teacher: 'top' },
+  '117T': { rows: [[2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 2], [2, 2, 2]], side: 0, sideAt: 'left', sideFirst: 0, singleFirst: 1, corner: 'tl', snake: 0, teacher: 'top', teacherCol: 2 },
   '119T': { rows: [[2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2]], side: 0, sideAt: 'left', sideFirst: 0, corner: 'br', snake: 0, teacher: 'right' }
 };
 const LOP_MAC_DINH = ['3A1','3A2','3A3','3A4','3A5','3A6','4A1','4A2','4A3','4A4','4A5','4A6','5A1','5A2','5A3','5A4','5A5','5A6',
@@ -427,7 +431,12 @@ function renderRoom(el, big) {
     sideCol = '<div class="rows sidecol">' + seats.filter(s => s.r === 'side').map(s => `<div class="desk">${seatHTML(s)}</div>`).join('') + '</div>';
   }
   const t = `<div class="teacher ${/top|bottom/.test(L.teacher) ? 'h' : ''}" style="${L.teacher === 'topright' ? 'margin:0 0 0 auto' : ''}">👩‍🏫 Bàn giáo viên</div>`;
-  let floor = `<div class="rows">${/^top/.test(L.teacher) ? t : ''}${rows}${L.teacher === 'bottom' ? t : ''}</div>`;
+  let tTop = /^top/.test(L.teacher) ? t : '';
+  if (L.teacher === 'top' && L.teacherCol && L.rows[0] && L.rows[0][L.teacherCol - 1]) {   // bàn GV thẳng dãy bàn thứ teacherCol
+    tTop = `<div class="row">${big ? '' : '<div class="rowlbl"></div>'}` + L.rows[0].map((n, g) =>
+      `<div class="desk ghost${n === 1 ? ' one' : ''}"><div class="gw">${'<div class="seat"></div>'.repeat(n)}</div>${g === L.teacherCol - 1 ? t : ''}</div>`).join('') + '</div>';
+  }
+  let floor = `<div class="rows">${tTop}${rows}${L.teacher === 'bottom' ? t : ''}</div>`;
   if (sideCol) floor = L.sideAt === 'right' ? floor + sideCol : sideCol + floor;
   if (L.teacher === 'left') floor = t + floor; if (L.teacher === 'right') floor = floor + t;
   const sub = LOP ? `${placed} em có chỗ${abs ? ` · ${abs} vắng` : ''} · ${total - L.broken.length}/${total} máy dùng được` : 'Chưa chọn lớp';
@@ -717,7 +726,7 @@ function bind() {
   // bố cục phòng
   const lyRow = (v, i) => `<div class="lrow"><span style="width:60px;font-weight:700">Dãy ${i + 1}</span><input type="text" value="${v}"><button class="btn w" data-rm>×</button></div>`;
   const lyTotal = () => { const n = (+$('lySide').value || 0) + [...$('lyRows').querySelectorAll('input')].reduce((a, i) => a + i.value.split(/\D+/).filter(Boolean).reduce((x, y) => x + +y, 0), 0), mx = ROOMS.find(r => r.id === ROOM).max; $('lyTotal').textContent = `Tổng: ${n} máy (phòng có ${mx} máy)`; $('lyTotal').style.color = n === mx ? 'var(--green-d)' : 'var(--red-d)'; };
-  const fillLy = L => { $('lyRoom').textContent = ROOM; $('lyRows').innerHTML = L.rows.map((r, i) => lyRow(r.join(' '), i)).join(''); $('lyCorner').value = L.corner; $('lySnake').value = String(L.snake ? 1 : 0); $('lyTeacher').value = L.teacher; $('lySide').value = L.side || 0; $('lySideAt').value = L.sideAt || 'left'; $('lySideFirst').value = String(L.sideFirst ? 1 : 0); $('lySingle').value = String(L.singleFirst ? 1 : 0); lyTotal(); };
+  const fillLy = L => { $('lyRoom').textContent = ROOM; $('lyRows').innerHTML = L.rows.map((r, i) => lyRow(r.join(' '), i)).join(''); $('lyCorner').value = L.corner; $('lySnake').value = String(L.snake ? 1 : 0); $('lyTeacher').value = L.teacher; $('lySide').value = L.side || 0; $('lySideAt').value = L.sideAt || 'left'; $('lySideFirst').value = String(L.sideFirst ? 1 : 0); $('lySingle').value = String(L.singleFirst ? 1 : 0); $('lyTCol').value = L.teacherCol || ''; lyTotal(); };
   $('btnLayout').onclick = () => { fillLy(layout(ROOM)); openM('mLayout'); };
   $('lyRows').oninput = lyTotal; $('lySide').oninput = lyTotal;
   $('lyRows').onclick = e => { if (e.target.closest('[data-rm]')) { e.target.closest('.lrow').remove(); [...$('lyRows').children].forEach((r, i) => r.firstChild.textContent = 'Dãy ' + (i + 1)); lyTotal(); } };
@@ -728,7 +737,7 @@ function bind() {
     if (!rows.length) return toast('Cần ít nhất 1 dãy.');
     const side = Math.max(0, Math.min(20, parseInt($('lySide').value) || 0));
     const L = layout(ROOM), n = rows.flat().reduce((a, b) => a + b, 0) + side;
-    Object.assign(L, { rows, side, sideAt: $('lySideAt').value, sideFirst: +$('lySideFirst').value, singleFirst: +$('lySingle').value, corner: $('lyCorner').value, snake: +$('lySnake').value, teacher: $('lyTeacher').value });
+    Object.assign(L, { rows, side, sideAt: $('lySideAt').value, sideFirst: +$('lySideFirst').value, singleFirst: +$('lySingle').value, teacherCol: parseInt($('lyTCol').value) || 0, corner: $('lyCorner').value, snake: +$('lySnake').value, teacher: $('lyTeacher').value });
     L.broken = L.broken.filter(x => x <= n);
     put('phong|' + ROOM, L); closeM($('lySave')); render();
     toast('Đã lưu bố cục phòng ' + ROOM + '. Số máy thay đổi thì cô xếp lại chỗ cho các lớp.', true);
