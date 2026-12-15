@@ -247,7 +247,7 @@ textarea{width:100%;min-height:150px;font-size:15px}
     <option value="0">dãy nào cũng cùng chiều</option><option value="1">dích dắc (hết dãy quay đầu)</option></select></div>
   <div class="lrow"><span style="width:170px">Bàn giáo viên</span><select id="lyTeacher">
     <option value="right">bên phải</option><option value="left">bên trái</option>
-    <option value="bottom">phía dưới</option><option value="top">phía trên</option></select></div>
+    <option value="bottom">phía dưới</option><option value="top">phía trên, ở giữa</option><option value="topright">phía trên, bên phải</option></select></div>
   <div class="acts"><button class="btn w" id="lyReset">Về mặc định</button><button class="btn w" data-close>Huỷ</button><button class="btn g" id="lySave">Lưu</button></div>
 </div></div>
 
@@ -274,7 +274,7 @@ const ROOMS = [{ id: '117T', name: 'Phòng máy 1', max: 32 }, { id: '119T', nam
 // Bố cục mặc định vẽ theo ảnh chụp phòng (cô sửa được bằng nút ⚙️ Bố cục phòng)
 const DEFAULT_LAYOUT = {
   // 117T: bàn GV phía trên; 3 dãy bàn, 6 hàng ngang. Dãy bên phải (gần bàn GV): 4 máy đơn (số 1–4), 2 hàng dưới cùng là bàn đôi.
-  '117T': { rows: [[2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 2], [2, 2, 2]], side: 0, sideAt: 'left', sideFirst: 0, singleFirst: 1, corner: 'tl', snake: 0, teacher: 'top' },
+  '117T': { rows: [[2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 2], [2, 2, 2]], side: 0, sideAt: 'left', sideFirst: 0, singleFirst: 1, corner: 'tl', snake: 0, teacher: 'topright' },
   '119T': { rows: [[2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2]], side: 0, sideAt: 'left', sideFirst: 0, corner: 'br', snake: 0, teacher: 'right' }
 };
 const LOP_MAC_DINH = ['3A1','3A2','3A3','3A4','3A5','3A6','4A1','4A2','4A3','4A4','4A5','4A6','5A1','5A2','5A3','5A4','5A5','5A6',
@@ -426,8 +426,8 @@ function renderRoom(el, big) {
   if (L.side) {
     sideCol = '<div class="rows sidecol">' + seats.filter(s => s.r === 'side').map(s => `<div class="desk">${seatHTML(s)}</div>`).join('') + '</div>';
   }
-  const t = `<div class="teacher ${/top|bottom/.test(L.teacher) ? 'h' : ''}">👩‍🏫 Bàn giáo viên</div>`;
-  let floor = `<div class="rows">${L.teacher === 'top' ? t : ''}${rows}${L.teacher === 'bottom' ? t : ''}</div>`;
+  const t = `<div class="teacher ${/top|bottom/.test(L.teacher) ? 'h' : ''}" style="${L.teacher === 'topright' ? 'margin:0 0 0 auto' : ''}">👩‍🏫 Bàn giáo viên</div>`;
+  let floor = `<div class="rows">${/^top/.test(L.teacher) ? t : ''}${rows}${L.teacher === 'bottom' ? t : ''}</div>`;
   if (sideCol) floor = L.sideAt === 'right' ? floor + sideCol : sideCol + floor;
   if (L.teacher === 'left') floor = t + floor; if (L.teacher === 'right') floor = floor + t;
   const sub = LOP ? `${placed} em có chỗ${abs ? ` · ${abs} vắng` : ''} · ${total - L.broken.length}/${total} máy dùng được` : 'Chưa chọn lớp';
