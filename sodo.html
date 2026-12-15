@@ -278,8 +278,9 @@ const ROOMS = [{ id: '117T', name: 'Phòng máy 1', max: 32 }, { id: '119T', nam
 // Bố cục mặc định vẽ theo ảnh chụp phòng (cô sửa được bằng nút ⚙️ Bố cục phòng)
 const DEFAULT_LAYOUT = {
   // 117T: bàn GV phía trên; 3 dãy bàn, 6 hàng ngang. Dãy bên phải (gần bàn GV): 4 máy đơn (số 1–4), 2 hàng dưới cùng là bàn đôi.
-  '117T': { rows: [[2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 2], [2, 2, 2]], side: 0, sideAt: 'left', sideFirst: 0, singleFirst: 1, corner: 'tl', snake: 0, teacher: 'top', teacherCol: 2 },
-  '119T': { rows: [[2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2]], side: 0, sideAt: 'left', sideFirst: 0, corner: 'br', snake: 0, teacher: 'right' }
+  '117T': { rows: [[2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 1], [2, 2, 2], [2, 2, 2]], side: 0, sideAt: 'left', sideFirst: 0, singleFirst: 1, corner: 'tl', snake: 0, teacher: 'top', teacherCol: 3 },
+  // 119T: 3 dãy dọc bàn đôi, 5 hàng ngang; bàn GV phía trên, thẳng dãy bên trái
+  '119T': { rows: [[2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2], [2, 2, 2]], side: 0, sideAt: 'left', sideFirst: 0, corner: 'br', snake: 0, teacher: 'top', teacherCol: 1 }
 };
 const LOP_MAC_DINH = ['3A1','3A2','3A3','3A4','3A5','3A6','4A1','4A2','4A3','4A4','4A5','4A6','5A1','5A2','5A3','5A4','5A5','5A6',
   '9A1','9A2','9A3','9A4','9A5','9A6','9A7','9A8','9A9','9A10'];
@@ -481,7 +482,7 @@ function renderMsg() {
 function renderToday() {
   const el = $('today');
   if (!TKB) { el.innerHTML = ''; return; }
-  const d = dayIdx(), now = nowMin(), tt = (TKB.timetable[ROOM] || [])[d] || [];
+  const d = dayIdx(), now = nowMin(), tt = ((TKB.timetable || {})[ROOM] || [])[d] || [];
   if (d < 0) { el.innerHTML = '<span class="lbl">Hôm nay không có lịch.</span>'; return; }
   const chips = (TKB.periods || []).map(p => ({ p, lop: lopOf(tt[p.p - 1]) })).filter(x => x.lop);
   el.innerHTML = chips.length ? '<span class="lbl">Hôm nay ở ' + ROOM + ':</span>' + chips.map(x =>
@@ -510,7 +511,7 @@ function lopNow() {
   if (!TKB) return null;
   const d = dayIdx(), now = nowMin(); if (d < 0) return null;
   for (const R of ROOMS) {
-    const tt = (TKB.timetable[R.id] || [])[d] || [];
+    const tt = ((TKB.timetable || {})[R.id] || [])[d] || [];
     for (const p of TKB.periods || []) if (toMin(p.start) - 10 <= now && now < toMin(p.end)) { const l = lopOf(tt[p.p - 1]); if (l) return { room: R.id, lop: l, p: p.p }; }
   }
   return null;
