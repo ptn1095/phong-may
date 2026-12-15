@@ -19,11 +19,7 @@ const CONFIG = {
   SPREADSHEET_ID: '',                      // Để trống nếu dán code trong Apps Script của chính file Sheet
   TIMEZONE: 'Asia/Ho_Chi_Minh',
   SHEET_TKB: 'TKB',
-  SHEET_BOOKINGS: 'DangKy',
-  SHEET_SODO: 'SoDo',                      // Trang tính lưu sơ đồ chỗ ngồi (tự tạo)
-  // Bảng "Kết quả Phiếu tương tác" có trang DanhSach (cột A = Lớp, cột B = Họ và tên) – dùng làm danh sách lớp có sẵn
-  DANH_SACH_ID: '1D1zD5fKwvyaZwwASRTUgQw6X3WwTH4JdGEnjtVJ9kuk',
-  DANH_SACH_SHEET: 'DanhSach'
+  SHEET_BOOKINGS: 'DangKy'
 };
 
 const ROOMS = [
@@ -75,7 +71,6 @@ function doPost(e) {
   let f = {};
   try { f = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, type: 'invalid', message: 'Dữ liệu gửi lên không hợp lệ.' }); }
   if (f && f.action === 'adminLock') return json_(adminSetLock(f));
-  if (f && f.action === 'sodo') return json_(soDo(f));
   return json_(submitBooking(f));
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -258,61 +253,6 @@ function adminSetLock(f) {
   if (err) return { ok: false, type: 'auth', message: err };
   if (f.check === true) return { ok: true, lock: getLock_() };          // chỉ kiểm tra đăng nhập
   return { ok: true, lock: setLock_(f.locked === true, f.message, 'web') };
-}
-
-// =================== SƠ ĐỒ CHỖ NGỒI ===================
-/**
- * Gọi từ trang sodo.html (cần mật khẩu quản trị vì có tên học sinh):
- *   {action:'sodo', password, op:'danhSach'}           -> {ok, ds:[[lớp, họ tên], …]}
- *   {action:'sodo', password, op:'load'}               -> {ok, items:{khoá: dữ liệu}}
- *   {action:'sodo', password, op:'save', key, data}    -> {ok}
- *   {action:'sodo', password, op:'check'}              -> {ok}
- */
-function soDo(f) {
-  f = f || {};
-  const err = checkAdmin_(f.password);
-  if (err) return { ok: false, type: 'auth', message: err };
-  if (f.op === 'check') return { ok: true };
-  if (f.op === 'danhSach') {
-    try {
-      const sh = SpreadsheetApp.openById(CONFIG.DANH_SACH_ID).getSheetByName(CONFIG.DANH_SACH_SHEET);
-      if (!sh || sh.getLastRow() < 2) return { ok: true, ds: [] };
-      const ds = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues()
-        .map(r => [String(r[0]).trim(), String(r[1]).trim()]).filter(r => r[0] && r[1]);
-      return { ok: true, ds: ds };
-    } catch (e) {
-      return { ok: false, type: 'ds', message: 'Không mở được bảng danh sách lớp: ' + e.message };
-    }
-  }
-  const ss = getSS_();
-  let sh = ss.getSheetByName(CONFIG.SHEET_SODO);
-  if (!sh) {
-    sh = ss.insertSheet(CONFIG.SHEET_SODO);
-    sh.getRange(1, 1, 1, 3).setValues([['Khoá (phòng | lớp)', 'Dữ liệu sơ đồ (không sửa tay)', 'Cập nhật']]).setFontWeight('bold');
-    sh.setFrozenRows(1);
-  }
-  const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues() : [];
-  if (f.op === 'load') {
-    const items = {};
-    rows.forEach(r => { if (r[0]) { try { items[r[0]] = JSON.parse(r[1]); } catch (e) {} } });
-    return { ok: true, items: items };
-  }
-  if (f.op === 'save') {
-    const key = clean_(f.key, 120);
-    if (!key) return { ok: false, message: 'Thiếu tên sơ đồ.' };
-    const text = JSON.stringify(f.data || null);
-    if (text.length > 45000) return { ok: false, message: 'Sơ đồ quá lớn.' };
-    const lock = LockService.getScriptLock(); lock.waitLock(10000);
-    try {
-      const i = rows.findIndex(r => r[0] === key);
-      const now = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'dd/MM/yyyy HH:mm');
-      if (f.data === null) { if (i >= 0) sh.deleteRow(i + 2); }
-      else if (i >= 0) sh.getRange(i + 2, 2, 1, 2).setValues([[text, now]]);
-      else sh.appendRow([key, text, now]);
-    } finally { lock.releaseLock(); }
-    return { ok: true };
-  }
-  return { ok: false, message: 'Yêu cầu không hợp lệ.' };
 }
 
 // ---- Menu trong Google Sheet (chỉ chạy được khi mở từ Sheet) ----
